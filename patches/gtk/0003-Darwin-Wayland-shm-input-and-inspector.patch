@@ -1,0 +1,68 @@
+diff --git a/gdk/wayland/gdkseat-wayland.c b/gdk/wayland/gdkseat-wayland.c
+index f61cdb6..f9589e9 100644
+--- a/gdk/wayland/gdkseat-wayland.c
++++ b/gdk/wayland/gdkseat-wayland.c
+@@ -51,6 +51,9 @@
+ #include <dev/evdev/input.h>
+ #elif defined(HAVE_LINUX_INPUT_H)
+ #include <linux/input.h>
++#else
++/* Darwin SDK has no linux/input.h. The codes are the Linux evdev numbers. */
++#include <linux/input-event-codes.h>
+ #endif
+ 
+ #define WL_POINTER_HAS_FRAME 5
+diff --git a/gtk/gtkcolorpicker.c b/gtk/gtkcolorpicker.c
+index a924b6c..b729b3f 100644
+--- a/gtk/gtkcolorpicker.c
++++ b/gtk/gtkcolorpicker.c
+@@ -69,7 +69,7 @@ gtk_color_picker_new (void)
+     picker = gtk_color_picker_shell_new ();
+   if (!picker)
+     picker = gtk_color_picker_kwin_new ();
+-#elif defined (__APPLE__)
++#elif defined (__APPLE__) && defined (GDK_WINDOWING_MACOS)
+   if (!picker)
+     picker = gtk_color_picker_quartz_new ();
+ #elif defined (G_OS_WIN32)
+diff --git a/gtk/inspector/general.c b/gtk/inspector/general.c
+index 24f5dfe..f0ac5ab 100644
+--- a/gtk/inspector/general.c
++++ b/gtk/inspector/general.c
+@@ -67,7 +67,9 @@
+ 
+ #ifdef GDK_WINDOWING_WAYLAND
+ #include "wayland/gdkwayland.h"
++#ifdef HAVE_EGL
+ #include <epoxy/egl.h>
++#endif
+ #include <xkbcommon/xkbcommon.h>
+ #include "wayland/gdkdisplay-wayland.h"
+ #include "wayland/gdkwaylandcolor-private.h"
+@@ -643,7 +645,7 @@ append_extensions (GtkStringList *list,
+   g_strfreev (items);
+ }
+ 
+-#if defined(GDK_WINDOWING_X11) || defined(GDK_WINDOWING_WAYLAND) || (defined(GDK_WINDOWING_WIN32) && defined(GDK_WIN32_ENABLE_EGL))
++#if defined(HAVE_EGL) && (defined(GDK_WINDOWING_X11) || defined(GDK_WINDOWING_WAYLAND) || (defined(GDK_WINDOWING_WIN32) && defined(GDK_WIN32_ENABLE_EGL)))
+ static EGLDisplay
+ get_egl_display (GdkDisplay *display)
+ {
+@@ -706,7 +708,7 @@ init_gl (GtkInspectorGeneral *gen)
+       gtk_string_list_append (GTK_STRING_LIST (gen->gl_extensions_list), gl_ext);
+     }
+ 
+-#if defined(GDK_WINDOWING_X11) || defined(GDK_WINDOWING_WAYLAND) || (defined(GDK_WINDOWING_WIN32) && defined(GDK_WIN32_ENABLE_EGL))
++#if defined(HAVE_EGL) && (defined(GDK_WINDOWING_X11) || defined(GDK_WINDOWING_WAYLAND) || (defined(GDK_WINDOWING_WIN32) && defined(GDK_WIN32_ENABLE_EGL)))
+   EGLDisplay egl_display = get_egl_display (gen->display);
+   if (egl_display)
+     {
+@@ -819,7 +821,7 @@ dump_gl (GdkDisplay *display,
+ 
+   ext = g_string_new ("");
+ 
+-#if defined(GDK_WINDOWING_X11) || defined(GDK_WINDOWING_WAYLAND) || (defined(GDK_WINDOWING_WIN32) && defined(GDK_WIN32_ENABLE_EGL))
++#if defined(HAVE_EGL) && (defined(GDK_WINDOWING_X11) || defined(GDK_WINDOWING_WAYLAND) || (defined(GDK_WINDOWING_WIN32) && defined(GDK_WIN32_ENABLE_EGL)))
+   EGLDisplay egl_display = get_egl_display (display);
+   if (egl_display)
+     {
