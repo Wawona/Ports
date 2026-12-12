@@ -206,11 +206,101 @@ function stats() {
     ["Catalogued", s.projects],
     ["Audited", s.audited],
     ["Compiled", s.compiled],
-    ["Wayland compiled", s.wayland_backend_compiled],
+    ["Wayland infrastructure", s.wayland_infrastructure_compiled ?? "n/a"],
+    ["Toolkit Wayland backends", s.wayland_backend_compiled],
     ["Graphically verified", s.graphically_verified],
     ["Blocked or failed gate", s.blocked],
     ["Gate weight", s.completion_weight_done + "/" + s.completion_weight_applicable],
   ].map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join("");
+}
+
+const MATRIX_COLS = ["compiles_arm64", "wayland_compiles", "wayland_socket", "shm_present", "x11_compiles", "wayland_only_config", "graphical_verified"];
+
+function gateCell(p, id) {
+  const g = p.gates.find((x) => x.id === id);
+  if (!g || !g.applicable) return "n/a";
+  return g.state;
+}
+
+function statusText() {
+  const d = state.data;
+  const s = d.summary;
+  const rounds = d.engineering_rounds || [];
+  const latest = rounds[rounds.length - 1];
+  const prev = rounds.length > 1 ? rounds[rounds.length - 2] : null;
+  const recorded = d.projects.filter((p) => p.build_status && p.build_status !== "not_started");
+  const untouched = d.projects.length - recorded.length;
+  const lines = [
+    "WAWONA PORTS STATUS",
+    "Paste this into the next engineering round. Catalog rows are not ports. A native binary is not a reproducible port. Cocoa is not Wayland.",
+    "",
+    "Integration: " + (d.integration_revision || "unknown"),
+    "Generated: " + (d.generated_at || "unknown"),
+    "Catalogued: " + s.projects,
+    "Audited: " + s.audited,
+    "Compiled artifacts: " + s.compiled,
+    "Wayland infrastructure compiled: " + (s.wayland_infrastructure_compiled ?? "unknown"),
+    "Toolkit Wayland backends compiled: " + s.wayland_backend_compiled,
+    "Graphically verified: " + s.graphically_verified,
+    "Applicable gate weight: " + s.completion_weight_done + " / " + s.completion_weight_applicable,
+    "Completion: " + s.completion,
+    "",
+    "Changed since previous round",
+  ];
+  if (prev) lines.push("Round " + prev.id + " (previous): " + prev.summary);
+  if (latest) lines.push("Round " + latest.id + " (latest): " + latest.summary);
+  lines.push("Recorded builds now: " + recorded.length + ". Catalog rows with no build record: " + untouched + ".");
+  lines.push("");
+  lines.push("Recorded projects");
+  for (const p of recorded.sort((a, b) => a.id.localeCompare(b.id))) {
+    const cells = MATRIX_COLS.map((c) => c + "=" + gateCell(p, c)).join(" ");
+    lines.push(
+      "- " + p.id + " rev=" + (p.revision || "unpinned") +
+      " build=" + p.build_status + " runtime=" + p.runtime_status +
+      " L" + p.maturity + " weight=" + p.completed_weight + "/" + p.applicable_weight +
+      (p.patches ? " patches=" + p.patches : " patches=none") +
+      " | " + cells
+    );
+  }
+  lines.push("");
+  lines.push("Unchanged");
+  lines.push(untouched + " catalogued projects still have build_status not_started. Do not treat them as ports.");
+  lines.push("");
+  lines.push("Blockers");
+  for (const b of d.blockers || []) {
+    lines.push("- " + b.id + " [" + b.state + "] " + b.project + ": " + b.summary + " Downstream: " + (b.downstream || []).join(", "));
+  }
+  lines.push("");
+  lines.push("Work next");
+  const next = recorded.filter((p) =>
+    p.build_status !== "compiled" || p.runtime_status === "stale" || p.runtime_status === "not_tested");
+  for (const p of next.sort((a, b) => a.id.localeCompare(b.id))) {
+    const failed = p.gates.filter((g) => g.applicable && (g.state === "failed" || g.state === "blocked" || g.state === "not_started"));
+    if (!failed.length && p.build_status === "compiled" && p.runtime_status !== "stale" && p.runtime_status !== "not_tested") continue;
+    const bits = failed.slice(0, 6).map((g) => g.id + ":" + g.state).join(", ");
+    lines.push("- " + p.id + " (" + p.build_status + ", runtime " + p.runtime_status + ")" + (bits ? ": " + bits : ""));
+  }
+  lines.push("- Do not award graphical verification. graphically_verified is " + s.graphically_verified + ".");
+  lines.push("- Do not count libwayland as a toolkit Wayland backend.");
+  return lines.join("\n");
+}
+
+async function copyStatus() {
+  const button = $("copy-status");
+  const text = statusText();
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (err) {
+    const area = document.createElement("textarea");
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand("copy");
+    area.remove();
+  }
+  const previous = button.textContent;
+  button.textContent = "Copied";
+  setTimeout(() => { button.textContent = previous; }, 1200);
 }
 
 function route() {
@@ -230,6 +320,7 @@ dataP.then((data) => {
   $("q").addEventListener("input", () => { state.q = $("q").value; if (state.view === "map") draw(); if (state.view === "list") renderList(); if (state.view === "matrix") renderMatrix(); });
   $("color").addEventListener("change", () => { state.color = $("color").value; if (state.view === "map") draw(); });
   document.querySelectorAll("nav button[data-view]").forEach((b) => b.addEventListener("click", () => { location.hash = "#/" + b.dataset.view; }));
+  $("copy-status").addEventListener("click", () => { copyStatus(); });
   $("theme").addEventListener("click", () => {
     const cur = document.documentElement.dataset.theme === "light" ? "dark" : "light";
     document.documentElement.dataset.theme = cur;

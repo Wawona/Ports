@@ -299,25 +299,40 @@ def main():
         ],
         "blockers": [
             {
-                "id": "xkbcommon-bison",
+                "id": "gtk-egl-header",
                 "project": "gtk",
                 "state": "confirmed",
-                "summary": "GTK configure finds pangoft2 1.59.0 and stops because xkbcommon is absent. Apple bison 2.3 is older than the 2.3a floor in libxkbcommon 1.8.1.",
+                "summary": "Wayland-only GTK 4.25.2 Meson setup succeeded. Ninja stops at gdk/wayland/gdkdisplay-wayland.h:61 because epoxy/egl.h is not in the macOS SDK. Do not stub EGL.",
                 "downstream": ["gtk"],
+            },
+            {
+                "id": "wayland-repro",
+                "project": "wayland",
+                "state": "confirmed",
+                "summary": "Wayland 1.24.0 dylibs exist, but the portability patch was not rebuilt. epoll-shim still comes from /tmp/wawona-prefix. Runtime evidence is stale.",
+                "downstream": ["gtk", "qtwayland"],
             },
             {
                 "id": "shm-not-registered",
                 "project": "wayland",
                 "state": "hypothesis",
-                "summary": "Smithay with_buffer_contents failure leaves the protocol buffer id unset in the buffer map. No window was shown.",
+                "summary": "Diagnostic Wawona logged a committed buffer with no presentable contents. The Smithay BufferAccessError variant was not captured. No visible window.",
                 "downstream": ["gtk", "qtwayland"],
+            },
+            {
+                "id": "qt-install-prefix",
+                "project": "qtbase",
+                "state": "confirmed",
+                "summary": "QtBase 6.14.0 CMake configure succeeded. The default install prefix is /usr/local, so compilation was not started.",
+                "downstream": ["qtwayland", "qtdeclarative"],
             },
         ],
         "engineering_rounds": [
             {"id": "001", "summary": "Darwin libwayland built. GTK Darwin Wayland ban removed. Configure stopped on glib."},
             {"id": "002", "summary": "Wayland patch committed locally. shm client spoke xdg-shell. No visible window."},
             {"id": "003", "summary": "GLib 2.89.4 and FreeType 2.13.3 compiled. GTK configure advanced to pangoft2."},
-            {"id": "004", "summary": "PangoFT2 1.59.0, Cairo 1.18.4, and Wayland 1.24.0 compiled. GTK configure stops on xkbcommon. Wayland 1.23 protocol evidence is stale."},
+            {"id": "004", "summary": "PangoFT2 1.59.0, Cairo 1.18.4, and Wayland 1.24.0 compiled. GTK configure stopped on xkbcommon. Wayland 1.23 protocol evidence is stale."},
+            {"id": "005", "summary": "Bison 3.8.2 and libxkbcommon 1.8.1 compiled. GTK Wayland-only configure succeeded and compile failed on epoxy/egl.h. xorgproto 2024.1 installed. QtBase configure succeeded and was not compiled. No graphical window. Wayland 1.24 patch is tracked and not rebuilt."},
         ],
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
