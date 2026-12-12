@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-12T17:40:17Z",
-  "engineering_source_revision": "d6e5e062568a3457941d5694be6c8ac7e9917e9f",
-  "integration_revision": "d6e5e062568a3457941d5694be6c8ac7e9917e9f",
+  "generated_at": "2026-12-12T22:50:29Z",
+  "engineering_source_revision": "632040979450c762f1e240bbcd86c052e4be2cd1",
+  "integration_revision": "632040979450c762f1e240bbcd86c052e4be2cd1",
   "evidence_files": [
     {
       "path": "evidence/r006-rootless-gtk.json",
@@ -38,13 +38,13 @@
   "summary": {
     "projects": 247,
     "audited": 31,
-    "compiled": 23,
-    "compiled_native_libraries": 23,
+    "compiled": 24,
+    "compiled_native_libraries": 24,
     "compiled_native_executables": 0,
     "resource_databases": 1,
     "protocol_data": 2,
     "partial_builds": 1,
-    "untracked_artifacts": 1,
+    "untracked_artifacts": 0,
     "configured": 29,
     "headers_installed": 1,
     "host_tools_verified": 1,
@@ -52,13 +52,13 @@
     "repeatable_recipe_builds": 1,
     "bit_identical_builds": 0,
     "repeatable_note": "libxkbcommon 1.13.2 ran the recipe twice. The dylib hashes differ, so bit-identical reproducibility stays 0.",
-    "wayland_infrastructure_compiled": 0,
+    "wayland_infrastructure_compiled": 1,
     "wayland_backend_compiled": 1,
     "graphically_verified": 0,
     "blocked": 2,
-    "completion_weight_done": 264,
+    "completion_weight_done": 273,
     "completion_weight_applicable": 10325,
-    "completion": 0.0256,
+    "completion": 0.0264,
     "note": "Aggregate completion is summed applicable gate weight. A denominator change is listed in denominator_reconciliation.",
     "evidence_file_count": 3
   },
@@ -590,11 +590,11 @@
       "revision": "3.4.7",
       "artifact_class": "native_library",
       "build_status": "compiled",
-      "runtime_status": "not_tested",
+      "runtime_status": "smoke",
       "depends": [],
       "maturity": 4,
-      "completion": 0.6,
-      "completed_weight": 9,
+      "completion": 0.6667,
+      "completed_weight": 10,
       "applicable_weight": 15,
       "gates": [
         {
@@ -769,7 +769,7 @@
           "id": "tests_automated",
           "group": "quality",
           "weight": 1,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         }
@@ -4014,16 +4014,16 @@
       "patches": "patches/wayland",
       "role": "target",
       "revision": "1.24.0",
-      "artifact_class": "untracked_artifact",
-      "build_status": "artifact_untracked",
-      "runtime_status": "stale",
+      "artifact_class": "native_library",
+      "build_status": "compiled",
+      "runtime_status": "smoke",
       "depends": [
         "libffi",
         "epoll-shim"
       ],
-      "maturity": 3,
-      "completion": 0.0889,
-      "completed_weight": 4,
+      "maturity": 4,
+      "completion": 0.2667,
+      "completed_weight": 12,
       "applicable_weight": 45,
       "gates": [
         {
@@ -4062,7 +4062,7 @@
           "id": "compiles_arm64",
           "group": "build",
           "weight": 3,
-          "state": "stale",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -4070,7 +4070,7 @@
           "id": "mach_o",
           "group": "build",
           "weight": 2,
-          "state": "stale",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -4094,7 +4094,7 @@
           "id": "wayland_compiles",
           "group": "wayland",
           "weight": 2,
-          "state": "stale",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -4110,7 +4110,7 @@
           "id": "wayland_socket",
           "group": "wayland",
           "weight": 2,
-          "state": "stale",
+          "state": "unknown",
           "applicable": true,
           "na_reason": null
         },
@@ -4118,7 +4118,7 @@
           "id": "xdg_shell",
           "group": "wayland",
           "weight": 2,
-          "state": "stale",
+          "state": "unknown",
           "applicable": true,
           "na_reason": null
         },
@@ -4126,7 +4126,7 @@
           "id": "shm_present",
           "group": "wayland",
           "weight": 3,
-          "state": "stale",
+          "state": "unknown",
           "applicable": true,
           "na_reason": null
         },
@@ -4134,7 +4134,7 @@
           "id": "wayland_input",
           "group": "wayland",
           "weight": 2,
-          "state": "stale",
+          "state": "unknown",
           "applicable": true,
           "na_reason": null
         },
@@ -4190,7 +4190,7 @@
           "id": "graphical_verified",
           "group": "quality",
           "weight": 3,
-          "state": "stale",
+          "state": "unknown",
           "applicable": true,
           "na_reason": null
         },
@@ -4198,7 +4198,7 @@
           "id": "tests_automated",
           "group": "quality",
           "weight": 1,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         }
