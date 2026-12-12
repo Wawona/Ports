@@ -1,6 +1,6 @@
 #include <errno.h>
 #include <fcntl.h>
-#include <signal.h>
+#include <poll.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,6 +10,9 @@
 #include <unistd.h>
 #include <wayland-client.h>
 #include "xdg-shell-client-protocol.h"
+
+#define BOUND_MS 8000
+#define SLICE_MS 100
 
 struct state {
 	struct wl_display *display;
@@ -22,6 +25,7 @@ struct state {
 	struct xdg_toplevel *toplevel;
 	int shm_fmt;
 	int configured;
+	int acks;
 	int closed;
 	int width;
 	int height;
@@ -33,7 +37,16 @@ struct state {
 	int front;
 	int attaches;
 	int releases;
+	int frame_callbacks;
+	int frame_pending;
 };
+
+static int64_t now_ms(void)
+{
+	struct timespec ts;
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
 
 static void shm_format(void *data, struct wl_shm *shm, uint32_t format)
 {
@@ -92,6 +105,17 @@ static void buffer_release(void *data, struct wl_buffer *buffer)
 }
 
 static const struct wl_buffer_listener buffer_listener = { buffer_release };
+
+static void frame_done(void *data, struct wl_callback *cb, uint32_t time)
+{
+	struct state *st = data;
+	wl_callback_destroy(cb);
+	st->frame_pending = 0;
+	st->frame_callbacks++;
+	fprintf(stderr, "frame_callback time=%u count=%d\n", time, st->frame_callbacks);
+}
+
+static const struct wl_callback_listener frame_listener = { frame_done };
 
 static int create_pool(struct state *st, int width, int height)
 {
@@ -157,7 +181,12 @@ static void paint(struct state *st, int index)
 static void present(struct state *st)
 {
 	int i = st->front;
+	struct wl_callback *cb;
+
 	paint(st, i);
+	cb = wl_surface_frame(st->surface);
+	wl_callback_add_listener(cb, &frame_listener, st);
+	st->frame_pending = 1;
 	wl_surface_attach(st->surface, st->buffers[i], 0, 0);
 	wl_surface_damage_buffer(st->surface, 0, 0, st->width, st->height);
 	wl_surface_commit(st->surface);
@@ -172,7 +201,8 @@ static void xdg_surface_configure(void *data, struct xdg_surface *surf, uint32_t
 	xdg_surface_ack_configure(surf, serial);
 	st->last_serial = serial;
 	st->configured = 1;
-	fprintf(stderr, "ack_configure %u\n", serial);
+	st->acks++;
+	fprintf(stderr, "ack_configure %u count=%d\n", serial, st->acks);
 	if (st->width <= 0 || st->height <= 0) {
 		st->width = 320;
 		st->height = 200;
@@ -184,7 +214,8 @@ static void xdg_surface_configure(void *data, struct xdg_surface *surf, uint32_t
 			return;
 		}
 	}
-	present(st);
+	if (st->attaches == 0)
+		present(st);
 	wl_display_flush(st->display);
 }
 
@@ -213,17 +244,72 @@ static void toplevel_close(void *data, struct xdg_toplevel *top)
 	fprintf(stderr, "toplevel_close\n");
 }
 
+static void toplevel_configure_bounds(void *data, struct xdg_toplevel *top, int32_t w, int32_t h)
+{
+	(void)data;
+	(void)top;
+	fprintf(stderr, "configure_bounds %d %d\n", w, h);
+}
+
+static void toplevel_wm_capabilities(void *data, struct xdg_toplevel *top, struct wl_array *caps)
+{
+	(void)data;
+	(void)top;
+	(void)caps;
+	fprintf(stderr, "wm_capabilities\n");
+}
+
 static const struct xdg_toplevel_listener toplevel_listener = {
-	toplevel_configure, toplevel_close
+	toplevel_configure,
+	toplevel_close,
+	toplevel_configure_bounds,
+	toplevel_wm_capabilities,
 };
+
+/* One slice of the display. 0 = timeout, >0 = dispatched, <0 = error. */
+static int dispatch_slice(struct state *st, int timeout_ms)
+{
+	struct pollfd pfd;
+	int rc;
+
+	while (wl_display_prepare_read(st->display) != 0) {
+		if (wl_display_dispatch_pending(st->display) < 0)
+			return -1;
+	}
+	if (wl_display_flush(st->display) < 0 && errno != EAGAIN) {
+		wl_display_cancel_read(st->display);
+		return -1;
+	}
+	pfd.fd = wl_display_get_fd(st->display);
+	pfd.events = POLLIN;
+	pfd.revents = 0;
+	rc = poll(&pfd, 1, timeout_ms);
+	if (rc > 0) {
+		if (wl_display_read_events(st->display) < 0)
+			return -1;
+		return wl_display_dispatch_pending(st->display);
+	}
+	wl_display_cancel_read(st->display);
+	if (rc == 0)
+		return 0;
+	return -1;
+}
 
 int main(void)
 {
 	struct state st;
+	int64_t deadline;
+	int graphical;
+	int rc = 0;
+
 	memset(&st, 0, sizeof st);
 	st.shm_fmt = -1;
 	st.width = 320;
 	st.height = 200;
+	st.fds[0] = -1;
+	st.fds[1] = -1;
+
+	fprintf(stderr, "shm-window bound_ms=%d\n", BOUND_MS);
 
 	st.display = wl_display_connect(NULL);
 	if (!st.display) {
@@ -237,6 +323,7 @@ int main(void)
 	if (!st.compositor || !st.shm || !st.wm_base || st.shm_fmt < 0) {
 		fprintf(stderr, "missing global compositor=%p shm=%p wm=%p fmt=%d\n",
 			(void *)st.compositor, (void *)st.shm, (void *)st.wm_base, st.shm_fmt);
+		wl_display_disconnect(st.display);
 		return 1;
 	}
 	fprintf(stderr, "using shm format %d\n", st.shm_fmt);
@@ -248,18 +335,32 @@ int main(void)
 	xdg_toplevel_add_listener(st.toplevel, &toplevel_listener, &st);
 	xdg_toplevel_set_title(st.toplevel, "Wawona Darwin shm");
 	wl_surface_commit(st.surface);
+	wl_display_flush(st.display);
 
-	while (!st.closed && wl_display_dispatch(st.display) != -1) {
-		if (st.attaches >= 1 && st.releases >= 1)
-			break;
-		if (st.attaches >= 1) {
-			/* One presented frame is enough when the host holds the buffer. */
-			wl_display_flush(st.display);
+	deadline = now_ms() + BOUND_MS;
+	while (!st.closed && now_ms() < deadline) {
+		int left = (int)(deadline - now_ms());
+		if (left > SLICE_MS)
+			left = SLICE_MS;
+		if (left < 1)
+			left = 1;
+		if (dispatch_slice(&st, left) < 0) {
+			fprintf(stderr, "dispatch error: %s\n", strerror(errno));
+			rc = 1;
 			break;
 		}
+		/* Commit alone is not graphical success. Wait for ack, frame, release. */
+		if (st.acks >= 1 && st.frame_callbacks >= 1 && st.releases >= 1)
+			break;
 	}
-	fprintf(stderr, "exit attaches=%d releases=%d configured=%d\n",
-		st.attaches, st.releases, st.configured);
+
+	graphical = st.acks >= 1 && st.frame_callbacks >= 1 && st.releases >= 1;
+	fprintf(stderr,
+		"exit attaches=%d releases=%d acks=%d frame_callbacks=%d configured=%d serial=%u graphical=%d\n",
+		st.attaches, st.releases, st.acks, st.frame_callbacks, st.configured,
+		st.last_serial, graphical);
 	wl_display_disconnect(st.display);
-	return st.configured && st.attaches > 0 ? 0 : 2;
+	if (rc != 0)
+		return rc;
+	return graphical ? 0 : 2;
 }
