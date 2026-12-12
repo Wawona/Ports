@@ -1,0 +1,16 @@
+{
+  "project_id": "gtk",
+  "round": "006",
+  "client": "/tmp/gtk-shm-hello",
+  "observations": [
+    {"capability": "wayland_client_compiled", "result": "passed", "note": "Native Darwin GTK Wayland client process ran."},
+    {"capability": "wayland_only", "result": "passed", "note": "GDK_BACKEND=wayland. X11 was not the session."},
+    {"capability": "shm_present", "result": "passed", "note": "Shared-memory buffers were attached and released. This is buffer submission, not wp_presentation.presented."},
+    {"capability": "rootless_window_visible", "result": "passed", "note": "Accessibility reported one window, 348 by 241, focused. Not a pixel proof."},
+    {"capability": "ax_resize", "result": "passed", "note": "Three sustained AX size changes increased frame callbacks. This is not mouse-driven resize."},
+    {"capability": "wp_presentation", "result": "failed", "note": "Feedback objects were created. No presented event and no feedback discarded event were observed. Metal handler invocation is not presentation."},
+    {"capability": "pointer", "result": "failed", "note": "A posted mouse drag did not produce wl_pointer. The forwarding break was not isolated."},
+    {"capability": "decoration", "result": "unknown", "note": "zxdg_decoration_manager_v1 was advertised. The client did not set a mode in the trace."},
+    {"capability": "packaging", "result": "failed", "note": "A relocated app process stayed alive and did not map libexact_modules. The checkout host maps libwawona from a cargo build directory. A sandbox_extension warning was printed first and was not shown to be the cause."}
+  ]
+}

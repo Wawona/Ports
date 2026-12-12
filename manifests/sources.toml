@@ -162,9 +162,10 @@ capabilities = "wayland"
 classification = "C"
 patches = "patches/gtk"
 arch = "arm64"
-build_status = "compile_failed"
+build_status = "compiled"
 runtime_status = "not_tested"
 role = "target"
+note = "Staged Wayland GTK client links and submits wl_shm. Not a prefix install. Not production-ready. Pixels, presentation feedback, pointer delivery, and decoration mode were not accepted."
 previous_integration = "7099121ea225e7171660c4ca2dcff65d3528d247"
 
 [[project]]

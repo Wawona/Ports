@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-12T05:54:18Z",
-  "integration_revision": "3a327a9168977724b16371d037f78d0adfed94fe",
+  "generated_at": "2026-12-12T15:47:09Z",
+  "integration_revision": "5895ac91af595f436a9ba31c546a4be8aa190ef8",
   "evidence_digest": "headless-shm-lifecycle-4f664d1b",
   "deployment_revision": "not verified",
   "build_profile": "wayland-shm",
@@ -9,18 +9,18 @@
   "summary": {
     "projects": 246,
     "audited": 29,
-    "compiled": 24,
+    "compiled": 25,
     "configured": 27,
     "headers_installed": 1,
     "host_tools_verified": 1,
     "reproducible_builds": 0,
     "wayland_infrastructure_compiled": 0,
-    "wayland_backend_compiled": 0,
+    "wayland_backend_compiled": 1,
     "graphically_verified": 0,
     "blocked": 2,
-    "completion_weight_done": 240,
+    "completion_weight_done": 250,
     "completion_weight_applicable": 10435,
-    "completion": 0.023,
+    "completion": 0.024,
     "note": "Aggregate completion is summed applicable gate weight. Catalog growth increases the denominator."
   },
   "categories": [
@@ -696,7 +696,7 @@
       "upstream": "https://gitlab.gnome.org/GNOME/glib",
       "language": "c",
       "fork": null,
-      "patches": null,
+      "patches": "patches/glib/0001-Darwin-GDesktopAppInfo-beside-Cocoa.patch",
       "role": "target",
       "revision": "2.89.4",
       "build_status": "compiled",
@@ -6498,7 +6498,7 @@
       "patches": "patches/gtk",
       "role": "target",
       "revision": "98775b29819c967307feb346c32369ee69d0783b",
-      "build_status": "compile_failed",
+      "build_status": "compiled",
       "runtime_status": "not_tested",
       "depends": [
         "glib",
@@ -6517,9 +6517,9 @@
         "xkbcommon",
         "graphene"
       ],
-      "maturity": 3,
-      "completion": 0.1333,
-      "completed_weight": 6,
+      "maturity": 7,
+      "completion": 0.3556,
+      "completed_weight": 16,
       "applicable_weight": 45,
       "gates": [
         {
@@ -6558,7 +6558,7 @@
           "id": "compiles_arm64",
           "group": "build",
           "weight": 3,
-          "state": "failed",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -6566,7 +6566,7 @@
           "id": "mach_o",
           "group": "build",
           "weight": 2,
-          "state": "failed",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -6590,7 +6590,7 @@
           "id": "wayland_compiles",
           "group": "wayland",
           "weight": 2,
-          "state": "in_progress",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -6622,7 +6622,7 @@
           "id": "shm_present",
           "group": "wayland",
           "weight": 3,
-          "state": "unknown",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -6630,7 +6630,7 @@
           "id": "wayland_input",
           "group": "wayland",
           "weight": 2,
-          "state": "unknown",
+          "state": "failed",
           "applicable": true,
           "na_reason": null
         },
@@ -6699,7 +6699,32 @@
           "na_reason": null
         }
       ],
-      "evidence": []
+      "evidence": [
+        {
+          "capability": "shm_present",
+          "result": "passed",
+          "revision": "98775b29819c967307feb346c32369ee69d0783b",
+          "host": "arm64",
+          "sdk": "MacOSX27.2",
+          "note": "Client /tmp/gtk-shm-hello attached wl_shm buffers. Not a prefix install."
+        },
+        {
+          "capability": "wayland_input",
+          "result": "failed",
+          "revision": "98775b29819c967307feb346c32369ee69d0783b",
+          "host": "arm64",
+          "sdk": "MacOSX27.2",
+          "note": "A posted mouse drag produced no wl_pointer event. AX resize is a separate observation."
+        },
+        {
+          "capability": "graphical_verified",
+          "result": "unknown",
+          "revision": "98775b29819c967307feb346c32369ee69d0783b",
+          "host": "arm64",
+          "sdk": "MacOSX27.2",
+          "note": "One AX window was visible. wp_presentation was not terminated. Pixels were not read back. Not production-ready."
+        }
+      ]
     },
     {
       "id": "libadwaita",
@@ -49108,7 +49133,7 @@
       "id": "graphical-presenter",
       "project": "wawona",
       "state": "confirmed",
-      "summary": "Headless protocol lifecycle passed on Wawona 4f664d1b: SHM copy, two frame callbacks, two releases, client exit 0. No NSWindow and no screenshot. shm-not-registered is closed for that revision.",
+      "summary": "Headless protocol lifecycle passed on Wawona 4f664d1b: SHM copy, two frame callbacks, two releases, client exit 0. A later rootless session showed one AX window. wp_presentation feedback was not terminated, and posted mouse events did not become wl_pointer. shm-not-registered is closed for the headless revision. GTK is not production-ready.",
       "downstream": [
         "gtk",
         "qtwayland"
@@ -49148,7 +49173,7 @@
     },
     {
       "id": "006",
-      "summary": "Headless SHM lifecycle passed (copy, two frames, two releases, exit 0). No native window. GTK still missing gdesktopappinfo.h because Cocoa GLib omits it. QtCore linked and not installed. Wayland 1.24 prefix binaries remain the older untracked build."
+      "summary": "Headless SHM lifecycle passed. Later, /tmp/gtk-shm-hello submitted shared-memory buffers and an AX window was visible (348x241). Three sustained AX resizes increased frame callbacks. That is not mouse resize. presented events stayed 0. A relocated app process did not map libexact_modules, so its compositor did not start. Decoration mode was not verified. GTK is not production-ready."
     }
   ]
 }

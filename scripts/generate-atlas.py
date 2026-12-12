@@ -169,6 +169,12 @@ def gate_state(pid, gate, src):
             return "passed", True
         return "unknown", True
     if gate == "shm_present":
+        if pid == "gtk" and status == "compiled":
+            return "passed", True
+        return "unknown", True
+    if gate == "wayland_input":
+        if pid == "gtk" and status == "compiled":
+            return "failed", True
         return "unknown", True
     if gate == "graphical_verified":
         return "unknown", True
@@ -181,6 +187,8 @@ def gate_state(pid, gate, src):
             return "passed", True
         if pid == "wayland" and status == "artifact_untracked":
             return "stale", True
+        if pid == "gtk" and status == "compiled":
+            return "passed", True
         if pid == "gtk":
             return "in_progress", True
         return "unknown", True
@@ -340,7 +348,7 @@ def main():
                 "id": "graphical-presenter",
                 "project": "wawona",
                 "state": "confirmed",
-                "summary": "Headless protocol lifecycle passed on Wawona 4f664d1b: SHM copy, two frame callbacks, two releases, client exit 0. No NSWindow and no screenshot. shm-not-registered is closed for that revision.",
+                "summary": "Headless protocol lifecycle passed on Wawona 4f664d1b: SHM copy, two frame callbacks, two releases, client exit 0. A later rootless session showed one AX window. wp_presentation feedback was not terminated, and posted mouse events did not become wl_pointer. shm-not-registered is closed for the headless revision. GTK is not production-ready.",
                 "downstream": ["gtk", "qtwayland"],
             },
             {
@@ -357,7 +365,7 @@ def main():
             {"id": "003", "summary": "GLib 2.89.4 and FreeType 2.13.3 compiled. GTK configure advanced to pangoft2."},
             {"id": "004", "summary": "PangoFT2 1.59.0, Cairo 1.18.4, and Wayland 1.24.0 compiled. GTK configure stopped on xkbcommon. Wayland 1.23 protocol evidence is stale."},
             {"id": "005", "summary": "Bison 3.8.2 and libxkbcommon 1.8.1 compiled. GTK Wayland-only configure succeeded and compile failed on epoxy/egl.h. xorgproto 2024.1 installed. QtBase configure succeeded and was not compiled. No graphical window. Wayland 1.24 patch is tracked and not rebuilt."},
-            {"id": "006", "summary": "Headless SHM lifecycle passed (copy, two frames, two releases, exit 0). No native window. GTK still missing gdesktopappinfo.h because Cocoa GLib omits it. QtCore linked and not installed. Wayland 1.24 prefix binaries remain the older untracked build."},
+            {"id": "006", "summary": "Headless SHM lifecycle passed. Later, /tmp/gtk-shm-hello submitted shared-memory buffers and an AX window was visible (348x241). Three sustained AX resizes increased frame callbacks. That is not mouse resize. presented events stayed 0. A relocated app process did not map libexact_modules, so its compositor did not start. Decoration mode was not verified. GTK is not production-ready."},
         ],
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -386,6 +394,33 @@ def evidence_for(pid, src):
             "sdk": "MacOSX27.2",
             "note": "registry, configure, ack, shm commit. Presentation failed.",
         }]
+    if pid == "gtk" and src.get("build_status") == "compiled":
+        return [
+            {
+                "capability": "shm_present",
+                "result": "passed",
+                "revision": src.get("revision", ""),
+                "host": "arm64",
+                "sdk": "MacOSX27.2",
+                "note": "Client /tmp/gtk-shm-hello attached wl_shm buffers. Not a prefix install.",
+            },
+            {
+                "capability": "wayland_input",
+                "result": "failed",
+                "revision": src.get("revision", ""),
+                "host": "arm64",
+                "sdk": "MacOSX27.2",
+                "note": "A posted mouse drag produced no wl_pointer event. AX resize is a separate observation.",
+            },
+            {
+                "capability": "graphical_verified",
+                "result": "unknown",
+                "revision": src.get("revision", ""),
+                "host": "arm64",
+                "sdk": "MacOSX27.2",
+                "note": "One AX window was visible. wp_presentation was not terminated. Pixels were not read back. Not production-ready.",
+            },
+        ]
     return []
 
 

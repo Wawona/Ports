@@ -10,8 +10,8 @@ A registered fork is not a finished port.
 |---|---|
 | zlib, PCRE2, libffi, FreeType | Compiled from upstream source into a local prefix. Not runtime-verified except where noted. |
 | GLib 2.89.4 | Compiled. A small native program ran. |
-| Wayland 1.23.1 | Local Darwin patch. Protocol client ran against Wawona. No visible window yet. Not a published fork. |
-| GTK upstream `98775b` plus `patches/gtk` | Darwin Wayland and X11 configure patch. Configure stops on xkbcommon. Not compiled. |
+| Wayland 1.23.1 | Local Darwin patch. A protocol client ran against Wawona. A later GTK client showed one AX window. Not a published fork. |
+| GTK upstream `98775b` plus `patches/gtk` | Staged Wayland client compiles and submits wl_shm. One rootless window was visible. Presentation feedback, pointer delivery, decoration mode, and a prefix install are not accepted. Not production-ready. |
 | Qt Base `401669f`, Qt Wayland `fedaa3aa` | Canonical upstream. No Wawona source patch. Not configured. |
 | Qt Declarative `131e9a6b` | Canonical upstream. Blocked until Qt Base and Qt Wayland exist. |
 
