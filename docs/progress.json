@@ -1,9 +1,13 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-12T05:40:34Z",
-  "integration_revision": "0529ec05ecacf5deeebfc058eeaea2e14c0b4aca",
+  "generated_at": "2026-12-12T05:54:18Z",
+  "integration_revision": "3a327a9168977724b16371d037f78d0adfed94fe",
+  "evidence_digest": "headless-shm-lifecycle-4f664d1b",
+  "deployment_revision": "not verified",
+  "build_profile": "wayland-shm",
+  "compositor_revision": "4f664d1b",
   "summary": {
-    "projects": 249,
+    "projects": 246,
     "audited": 29,
     "compiled": 24,
     "configured": 27,
@@ -15,18 +19,18 @@
     "graphically_verified": 0,
     "blocked": 2,
     "completion_weight_done": 240,
-    "completion_weight_applicable": 10480,
-    "completion": 0.0229,
+    "completion_weight_applicable": 10435,
+    "completion": 0.023,
     "note": "Aggregate completion is summed applicable gate weight. Catalog growth increases the denominator."
   },
   "categories": [
     {
       "id": "N",
-      "projects": 22
+      "projects": 21
     },
     {
       "id": "B",
-      "projects": 20
+      "projects": 19
     },
     {
       "id": "O",
@@ -34,7 +38,7 @@
     },
     {
       "id": "A",
-      "projects": 11
+      "projects": 10
     },
     {
       "id": "G",
@@ -2707,21 +2711,26 @@
       "language": "c",
       "fork": null,
       "patches": null,
-      "role": null,
-      "revision": null,
-      "build_status": "not_started",
-      "runtime_status": "unknown",
-      "depends": [],
-      "maturity": 0,
-      "completion": 0.0,
-      "completed_weight": 0,
+      "role": "target",
+      "revision": "2.43.5",
+      "build_status": "compiled",
+      "runtime_status": "not_tested",
+      "depends": [
+        "glib",
+        "libpng",
+        "libjpeg",
+        "libtiff"
+      ],
+      "maturity": 4,
+      "completion": 0.2,
+      "completed_weight": 9,
       "applicable_weight": 45,
       "gates": [
         {
           "id": "source_pinned",
           "group": "source",
           "weight": 1,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -2729,7 +2738,7 @@
           "id": "darwin_audited",
           "group": "source",
           "weight": 1,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -2745,7 +2754,7 @@
           "id": "configures",
           "group": "build",
           "weight": 2,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -2753,7 +2762,7 @@
           "id": "compiles_arm64",
           "group": "build",
           "weight": 3,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -2761,7 +2770,7 @@
           "id": "mach_o",
           "group": "build",
           "weight": 2,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -3503,21 +3512,21 @@
       "language": "c",
       "fork": null,
       "patches": null,
-      "role": null,
-      "revision": null,
-      "build_status": "not_started",
-      "runtime_status": "unknown",
+      "role": "target",
+      "revision": "1.5.10",
+      "build_status": "compiled",
+      "runtime_status": "not_tested",
       "depends": [],
-      "maturity": 0,
-      "completion": 0.0,
-      "completed_weight": 0,
+      "maturity": 4,
+      "completion": 0.2,
+      "completed_weight": 9,
       "applicable_weight": 45,
       "gates": [
         {
           "id": "source_pinned",
           "group": "source",
           "weight": 1,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -3525,7 +3534,7 @@
           "id": "darwin_audited",
           "group": "source",
           "weight": 1,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -3541,7 +3550,7 @@
           "id": "configures",
           "group": "build",
           "weight": 2,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -3549,7 +3558,7 @@
           "id": "compiles_arm64",
           "group": "build",
           "weight": 3,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -3557,7 +3566,7 @@
           "id": "mach_o",
           "group": "build",
           "weight": 2,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -4903,21 +4912,21 @@
       "language": "c",
       "fork": null,
       "patches": null,
-      "role": null,
-      "revision": null,
-      "build_status": "not_started",
-      "runtime_status": "unknown",
+      "role": "target",
+      "revision": "1.8.1",
+      "build_status": "compiled",
+      "runtime_status": "smoke",
       "depends": [],
-      "maturity": 0,
-      "completion": 0.0,
-      "completed_weight": 0,
+      "maturity": 4,
+      "completion": 0.2222,
+      "completed_weight": 10,
       "applicable_weight": 45,
       "gates": [
         {
           "id": "source_pinned",
           "group": "source",
           "weight": 1,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -4925,7 +4934,7 @@
           "id": "darwin_audited",
           "group": "source",
           "weight": 1,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -4941,7 +4950,7 @@
           "id": "configures",
           "group": "build",
           "weight": 2,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -4949,7 +4958,7 @@
           "id": "compiles_arm64",
           "group": "build",
           "weight": 3,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -4957,7 +4966,7 @@
           "id": "mach_o",
           "group": "build",
           "weight": 2,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -5085,7 +5094,7 @@
           "id": "tests_automated",
           "group": "quality",
           "weight": 1,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         }
@@ -48679,605 +48688,6 @@
       "evidence": []
     },
     {
-      "id": "gdk-pixbuf",
-      "name": "gdk-pixbuf",
-      "category": "B",
-      "family": "gtk",
-      "upstream": "https://gitlab.gnome.org/GNOME/gdk-pixbuf",
-      "language": "c",
-      "fork": null,
-      "patches": null,
-      "role": "target",
-      "revision": "2.43.5",
-      "build_status": "compiled",
-      "runtime_status": "not_tested",
-      "depends": [
-        "glib",
-        "libpng",
-        "libjpeg",
-        "libtiff"
-      ],
-      "maturity": 4,
-      "completion": 0.6,
-      "completed_weight": 9,
-      "applicable_weight": 15,
-      "gates": [
-        {
-          "id": "source_pinned",
-          "group": "source",
-          "weight": 1,
-          "state": "passed",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "darwin_audited",
-          "group": "source",
-          "weight": 1,
-          "state": "passed",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "patches_reviewed",
-          "group": "source",
-          "weight": 1,
-          "state": "not_started",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "configures",
-          "group": "build",
-          "weight": 2,
-          "state": "passed",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "compiles_arm64",
-          "group": "build",
-          "weight": 3,
-          "state": "passed",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "mach_o",
-          "group": "build",
-          "weight": 2,
-          "state": "passed",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "closure_verified",
-          "group": "build",
-          "weight": 2,
-          "state": "not_started",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "clean_rebuild",
-          "group": "build",
-          "weight": 2,
-          "state": "not_started",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "wayland_compiles",
-          "group": "wayland",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "wayland_default",
-          "group": "wayland",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "wayland_socket",
-          "group": "wayland",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "xdg_shell",
-          "group": "wayland",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "shm_present",
-          "group": "wayland",
-          "weight": 3,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "wayland_input",
-          "group": "wayland",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "x11_compiles",
-          "group": "x11",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "x11_window",
-          "group": "x11",
-          "weight": 3,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "cocoa_optional",
-          "group": "quartz",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "wayland_only_config",
-          "group": "quartz",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "wayland_only_run",
-          "group": "quartz",
-          "weight": 3,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "no_cocoa_fallback",
-          "group": "quartz",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "graphical_verified",
-          "group": "quality",
-          "weight": 3,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "tests_automated",
-          "group": "quality",
-          "weight": 1,
-          "state": "not_started",
-          "applicable": true,
-          "na_reason": null
-        }
-      ],
-      "evidence": []
-    },
-    {
-      "id": "epoxy",
-      "name": "libepoxy",
-      "category": "N",
-      "family": "gl",
-      "upstream": "https://github.com/anholt/libepoxy",
-      "language": "c",
-      "fork": null,
-      "patches": null,
-      "role": "target",
-      "revision": "1.5.10",
-      "build_status": "compiled",
-      "runtime_status": "not_tested",
-      "depends": [],
-      "maturity": 4,
-      "completion": 0.6,
-      "completed_weight": 9,
-      "applicable_weight": 15,
-      "gates": [
-        {
-          "id": "source_pinned",
-          "group": "source",
-          "weight": 1,
-          "state": "passed",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "darwin_audited",
-          "group": "source",
-          "weight": 1,
-          "state": "passed",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "patches_reviewed",
-          "group": "source",
-          "weight": 1,
-          "state": "not_started",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "configures",
-          "group": "build",
-          "weight": 2,
-          "state": "passed",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "compiles_arm64",
-          "group": "build",
-          "weight": 3,
-          "state": "passed",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "mach_o",
-          "group": "build",
-          "weight": 2,
-          "state": "passed",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "closure_verified",
-          "group": "build",
-          "weight": 2,
-          "state": "not_started",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "clean_rebuild",
-          "group": "build",
-          "weight": 2,
-          "state": "not_started",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "wayland_compiles",
-          "group": "wayland",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "wayland_default",
-          "group": "wayland",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "wayland_socket",
-          "group": "wayland",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "xdg_shell",
-          "group": "wayland",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "shm_present",
-          "group": "wayland",
-          "weight": 3,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "wayland_input",
-          "group": "wayland",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "x11_compiles",
-          "group": "x11",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "x11_window",
-          "group": "x11",
-          "weight": 3,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "cocoa_optional",
-          "group": "quartz",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "wayland_only_config",
-          "group": "quartz",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "wayland_only_run",
-          "group": "quartz",
-          "weight": 3,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "no_cocoa_fallback",
-          "group": "quartz",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "graphical_verified",
-          "group": "quality",
-          "weight": 3,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "tests_automated",
-          "group": "quality",
-          "weight": 1,
-          "state": "not_started",
-          "applicable": true,
-          "na_reason": null
-        }
-      ],
-      "evidence": []
-    },
-    {
-      "id": "xkbcommon",
-      "name": "libxkbcommon",
-      "category": "A",
-      "family": "wayland",
-      "upstream": "https://github.com/xkbcommon/libxkbcommon",
-      "language": "c",
-      "fork": null,
-      "patches": null,
-      "role": "target",
-      "revision": "1.8.1",
-      "build_status": "compiled",
-      "runtime_status": "smoke",
-      "depends": [],
-      "maturity": 4,
-      "completion": 0.6667,
-      "completed_weight": 10,
-      "applicable_weight": 15,
-      "gates": [
-        {
-          "id": "source_pinned",
-          "group": "source",
-          "weight": 1,
-          "state": "passed",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "darwin_audited",
-          "group": "source",
-          "weight": 1,
-          "state": "passed",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "patches_reviewed",
-          "group": "source",
-          "weight": 1,
-          "state": "not_started",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "configures",
-          "group": "build",
-          "weight": 2,
-          "state": "passed",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "compiles_arm64",
-          "group": "build",
-          "weight": 3,
-          "state": "passed",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "mach_o",
-          "group": "build",
-          "weight": 2,
-          "state": "passed",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "closure_verified",
-          "group": "build",
-          "weight": 2,
-          "state": "not_started",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "clean_rebuild",
-          "group": "build",
-          "weight": 2,
-          "state": "not_started",
-          "applicable": true,
-          "na_reason": null
-        },
-        {
-          "id": "wayland_compiles",
-          "group": "wayland",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "wayland_default",
-          "group": "wayland",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "wayland_socket",
-          "group": "wayland",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "xdg_shell",
-          "group": "wayland",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "shm_present",
-          "group": "wayland",
-          "weight": 3,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "wayland_input",
-          "group": "wayland",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "x11_compiles",
-          "group": "x11",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "x11_window",
-          "group": "x11",
-          "weight": 3,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "cocoa_optional",
-          "group": "quartz",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "wayland_only_config",
-          "group": "quartz",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "wayland_only_run",
-          "group": "quartz",
-          "weight": 3,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "no_cocoa_fallback",
-          "group": "quartz",
-          "weight": 2,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "graphical_verified",
-          "group": "quality",
-          "weight": 3,
-          "state": "not_applicable",
-          "applicable": false,
-          "na_reason": "not a window-system backend"
-        },
-        {
-          "id": "tests_automated",
-          "group": "quality",
-          "weight": 1,
-          "state": "passed",
-          "applicable": true,
-          "na_reason": null
-        }
-      ],
-      "evidence": []
-    },
-    {
       "id": "bison",
       "name": "GNU Bison",
       "category": "N",
@@ -49554,6 +48964,22 @@
       "to": "fribidi"
     },
     {
+      "from": "gdkpixbuf",
+      "to": "glib"
+    },
+    {
+      "from": "gdkpixbuf",
+      "to": "libpng"
+    },
+    {
+      "from": "gdkpixbuf",
+      "to": "libjpeg"
+    },
+    {
+      "from": "gdkpixbuf",
+      "to": "libtiff"
+    },
+    {
       "from": "graphene",
       "to": "glib"
     },
@@ -49656,22 +49082,6 @@
     {
       "from": "libtiff",
       "to": "libjpeg"
-    },
-    {
-      "from": "gdk-pixbuf",
-      "to": "glib"
-    },
-    {
-      "from": "gdk-pixbuf",
-      "to": "libpng"
-    },
-    {
-      "from": "gdk-pixbuf",
-      "to": "libjpeg"
-    },
-    {
-      "from": "gdk-pixbuf",
-      "to": "libtiff"
     }
   ],
   "blockers": [
@@ -49679,7 +49089,7 @@
       "id": "gtk-gdesktopappinfo",
       "project": "gtk",
       "state": "confirmed",
-      "summary": "Wayland-only GTK configures without EGL. Ninja no longer stops on epoxy/egl.h. The next error is gio/gdesktopappinfo.h missing from the installed GLib. No EGL stubs were added.",
+      "summary": "Class B. Installed GLib 2.89.4 sets glib_have_cocoa, so gio/meson.build installs gosxappinfo.h and omits gdesktopappinfo.h. GTK Wayland still includes the freedesktop header. No fake header was added.",
       "downstream": [
         "gtk"
       ]
@@ -49688,27 +49098,27 @@
       "id": "wayland-repro",
       "project": "wayland",
       "state": "confirmed",
-      "summary": "Wayland 1.24.0 dylibs exist, but the portability patch was not rebuilt. epoll-shim still comes from /tmp/wawona-prefix. Runtime evidence is stale.",
+      "summary": "A staging rebuild of Wayland 1.24 from the tracked patch exists. The controlled prefix still has the older untracked dylibs. The SHM regression has not been re-run against a prefix install.",
       "downstream": [
         "gtk",
         "qtwayland"
       ]
     },
     {
-      "id": "shm-not-registered",
-      "project": "wayland",
-      "state": "hypothesis",
-      "summary": "Diagnostic Wawona logged a committed buffer with no presentable contents. The Smithay BufferAccessError variant was not captured. No visible window.",
+      "id": "graphical-presenter",
+      "project": "wawona",
+      "state": "confirmed",
+      "summary": "Headless protocol lifecycle passed on Wawona 4f664d1b: SHM copy, two frame callbacks, two releases, client exit 0. No NSWindow and no screenshot. shm-not-registered is closed for that revision.",
       "downstream": [
         "gtk",
         "qtwayland"
       ]
     },
     {
-      "id": "qt-install-prefix",
+      "id": "qt-not-installed",
       "project": "qtbase",
       "state": "confirmed",
-      "summary": "QtBase 6.14.0 CMake configure succeeded. The default install prefix is /usr/local, so compilation was not started.",
+      "summary": "QtCore.framework linked at /private/tmp/qtbase-r6 (7.1 MB, arm64). It is not installed under prefix/qt. No Qt application has been run.",
       "downstream": [
         "qtwayland",
         "qtdeclarative"
@@ -49738,7 +49148,7 @@
     },
     {
       "id": "006",
-      "summary": "GTK Wayland shm profile drops the EGL include. Configure succeeded. Compile advanced to missing gio/gdesktopappinfo.h. Wayland 1.24 binaries stay untracked relative to the saved patch. No visible window yet."
+      "summary": "Headless SHM lifecycle passed (copy, two frames, two releases, exit 0). No native window. GTK still missing gdesktopappinfo.h because Cocoa GLib omits it. QtCore linked and not installed. Wayland 1.24 prefix binaries remain the older untracked build."
     }
   ]
 }

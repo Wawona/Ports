@@ -299,7 +299,7 @@ int main(void)
 {
 	struct state st;
 	int64_t deadline;
-	int graphical;
+	int protocol_lifecycle_passed;
 	int rc = 0;
 
 	memset(&st, 0, sizeof st);
@@ -358,13 +358,13 @@ int main(void)
 			break;
 	}
 
-	graphical = st.acks >= 1 && st.frame_callbacks >= 2 && st.releases >= 1;
+	protocol_lifecycle_passed = st.acks >= 1 && st.frame_callbacks >= 2 && st.releases >= 1;
 	fprintf(stderr,
-		"exit attaches=%d releases=%d acks=%d frame_callbacks=%d configured=%d serial=%u graphical=%d\n",
+		"exit attaches=%d releases=%d acks=%d frame_callbacks=%d configured=%d serial=%u protocol_lifecycle_passed=%d visible_native_presentation=0\n",
 		st.attaches, st.releases, st.acks, st.frame_callbacks, st.configured,
-		st.last_serial, graphical);
+		st.last_serial, protocol_lifecycle_passed);
 	wl_display_disconnect(st.display);
 	if (rc != 0)
 		return rc;
-	return graphical ? 0 : 2;
+	return protocol_lifecycle_passed ? 0 : 2;
 }

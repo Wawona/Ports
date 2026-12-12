@@ -244,7 +244,4 @@ audacity	Audacity	Q	apps	https://github.com/audacity/audacity	cpp
 obs	OBS Studio	Q	apps	https://github.com/obsproject/obs-studio	cpp
 weston	Weston	Q	apps	https://gitlab.freedesktop.org/wayland/weston	c
 libtiff	libtiff	N	images	https://gitlab.com/libtiff/libtiff	c
-gdk-pixbuf	gdk-pixbuf	B	gtk	https://gitlab.gnome.org/GNOME/gdk-pixbuf	c
-epoxy	libepoxy	N	gl	https://github.com/anholt/libepoxy	c
-xkbcommon	libxkbcommon	A	wayland	https://github.com/xkbcommon/libxkbcommon	c
 bison	GNU Bison	N	host	https://ftp.gnu.org/gnu/bison/	c

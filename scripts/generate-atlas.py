@@ -235,7 +235,12 @@ def main():
     sources = parse_sources(SOURCES.read_text())
     projects = []
     for row in catalog:
-        src = sources.get(row["id"])
+        aliases = {
+            "gdkpixbuf": "gdk-pixbuf",
+            "libepoxy": "epoxy",
+            "libxkbcommon": "xkbcommon",
+        }
+        src = sources.get(row["id"]) or sources.get(aliases.get(row["id"], ""))
         gates = []
         states = {}
         for gid, group, weight in GATES:
@@ -306,6 +311,10 @@ def main():
         "schema_version": 1,
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "integration_revision": head,
+        "evidence_digest": "headless-shm-lifecycle-4f664d1b",
+        "deployment_revision": "not verified",
+        "build_profile": "wayland-shm",
+        "compositor_revision": "4f664d1b",
         "summary": summary,
         "categories": list(by_cat.values()),
         "projects": projects,
@@ -317,28 +326,28 @@ def main():
                 "id": "gtk-gdesktopappinfo",
                 "project": "gtk",
                 "state": "confirmed",
-                "summary": "Wayland-only GTK configures without EGL. Ninja no longer stops on epoxy/egl.h. The next error is gio/gdesktopappinfo.h missing from the installed GLib. No EGL stubs were added.",
+                "summary": "Class B. Installed GLib 2.89.4 sets glib_have_cocoa, so gio/meson.build installs gosxappinfo.h and omits gdesktopappinfo.h. GTK Wayland still includes the freedesktop header. No fake header was added.",
                 "downstream": ["gtk"],
             },
             {
                 "id": "wayland-repro",
                 "project": "wayland",
                 "state": "confirmed",
-                "summary": "Wayland 1.24.0 dylibs exist, but the portability patch was not rebuilt. epoll-shim still comes from /tmp/wawona-prefix. Runtime evidence is stale.",
+                "summary": "A staging rebuild of Wayland 1.24 from the tracked patch exists. The controlled prefix still has the older untracked dylibs. The SHM regression has not been re-run against a prefix install.",
                 "downstream": ["gtk", "qtwayland"],
             },
             {
-                "id": "shm-not-registered",
-                "project": "wayland",
-                "state": "hypothesis",
-                "summary": "Diagnostic Wawona logged a committed buffer with no presentable contents. The Smithay BufferAccessError variant was not captured. No visible window.",
+                "id": "graphical-presenter",
+                "project": "wawona",
+                "state": "confirmed",
+                "summary": "Headless protocol lifecycle passed on Wawona 4f664d1b: SHM copy, two frame callbacks, two releases, client exit 0. No NSWindow and no screenshot. shm-not-registered is closed for that revision.",
                 "downstream": ["gtk", "qtwayland"],
             },
             {
-                "id": "qt-install-prefix",
+                "id": "qt-not-installed",
                 "project": "qtbase",
                 "state": "confirmed",
-                "summary": "QtBase 6.14.0 CMake configure succeeded. The default install prefix is /usr/local, so compilation was not started.",
+                "summary": "QtCore.framework linked at /private/tmp/qtbase-r6 (7.1 MB, arm64). It is not installed under prefix/qt. No Qt application has been run.",
                 "downstream": ["qtwayland", "qtdeclarative"],
             },
         ],
@@ -348,7 +357,7 @@ def main():
             {"id": "003", "summary": "GLib 2.89.4 and FreeType 2.13.3 compiled. GTK configure advanced to pangoft2."},
             {"id": "004", "summary": "PangoFT2 1.59.0, Cairo 1.18.4, and Wayland 1.24.0 compiled. GTK configure stopped on xkbcommon. Wayland 1.23 protocol evidence is stale."},
             {"id": "005", "summary": "Bison 3.8.2 and libxkbcommon 1.8.1 compiled. GTK Wayland-only configure succeeded and compile failed on epoxy/egl.h. xorgproto 2024.1 installed. QtBase configure succeeded and was not compiled. No graphical window. Wayland 1.24 patch is tracked and not rebuilt."},
-            {"id": "006", "summary": "GTK Wayland shm profile drops the EGL include. Configure succeeded. Compile advanced to missing gio/gdesktopappinfo.h. Wayland 1.24 binaries stay untracked relative to the saved patch. No visible window yet."},
+            {"id": "006", "summary": "Headless SHM lifecycle passed (copy, two frames, two releases, exit 0). No native window. GTK still missing gdesktopappinfo.h because Cocoa GLib omits it. QtCore linked and not installed. Wayland 1.24 prefix binaries remain the older untracked build."},
         ],
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
