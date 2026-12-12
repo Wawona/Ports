@@ -45,7 +45,7 @@ NOT_A_WINDOW_SYSTEM = {
     "zlib", "pcre2", "libffi", "freetype", "pixman", "harfbuzz", "fontconfig",
     "libpng", "libjpeg", "libtiff", "fribidi", "expat", "graphene", "epoxy",
     "cairo", "pango", "gdk-pixbuf", "wayland-protocols", "xkbcommon",
-    "bison", "xorgproto", "sassc", "glib", "libxau",
+    "bison", "xorgproto", "sassc", "glib", "libxau", "epoll-shim",
 }
 
 BUILD_RANK = {
