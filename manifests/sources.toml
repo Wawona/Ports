@@ -277,7 +277,8 @@ build = "meson"
 build_status = "compiled"
 runtime_status = "smoke"
 role = "target"
-note = "Isolated prefix /tmp/ports-xkb-1.13.2. Does not replace the 1.8.1 row or the Wawona Nix slice."
+artifact_class = "native_library"
+note = "Isolated prefix /tmp/ports-xkb-1.13.2. Does not replace the 1.8.1 row or the Wawona Nix slice. Two recipe runs, hashes differ."
 
 [[project]]
 id = "xkeyboard-config"
@@ -293,6 +294,7 @@ build = "meson"
 build_status = "compiled"
 runtime_status = "smoke"
 role = "target"
+artifact_class = "resource_database"
 
 [[project]]
 id = "bison"

@@ -4,6 +4,7 @@
 Completion uses only applicable gates. Unknown and failed gates add weight
 to the denominator and nothing to the numerator. not_applicable is omitted.
 """
+import hashlib
 import json
 import sys
 from datetime import datetime, timezone
@@ -44,8 +45,8 @@ GATES = [
 NOT_A_WINDOW_SYSTEM = {
     "zlib", "pcre2", "libffi", "freetype", "pixman", "harfbuzz", "fontconfig",
     "libpng", "libjpeg", "libtiff", "fribidi", "expat", "graphene", "epoxy",
-    "cairo", "pango", "gdk-pixbuf", "wayland-protocols", "xkbcommon",
-    "libxkbcommon-1.13.2", "xkeyboard-config",
+    "cairo", "pango", "gdkpixbuf", "wayland-protocols", "xkbcommon", "libxkbcommon",
+    "libxkbcommon-1.13.2", "xkeyboard-config", "libepoxy",
     "bison", "xorgproto", "sassc", "glib", "libxau", "epoll-shim",
 }
 
@@ -103,6 +104,81 @@ def load_catalog():
             "language": lang,
         })
     return rows
+
+
+def denominator_reconciliation(projects):
+    """Compare this generation with the f49a8b applicable weights."""
+    base_path = ROOT / "atlas" / "accounting" / "f49a8b-applicable.json"
+    base = json.loads(base_path.read_text())
+    reasons = {
+        "libxkbcommon": "corrected_applicability",
+        "gdkpixbuf": "corrected_applicability",
+        "libepoxy": "corrected_applicability",
+    }
+    current = {p["id"]: p["applicable_weight"] for p in projects}
+    rows = []
+    for pid in sorted(set(base) | set(current)):
+        before = base.get(pid)
+        after = current.get(pid)
+        if before == after:
+            continue
+        reason = reasons.get(pid)
+        if reason is None and before is None:
+            reason = "newly_catalogued"
+        if reason is None:
+            reason = "unexplained"
+        rows.append({
+            "id": pid,
+            "reason": reason,
+            "before": before,
+            "after": after,
+            "delta": (after or 0) - (before or 0),
+        })
+    return {
+        "baseline": "f49a8b371ed82227c3c754bc142651e91955ab40",
+        "baseline_applicable": 10415,
+        "earlier_revision": "0da392cc55fe9094016a6e085abb75f8249dfa4c",
+        "earlier_applicable": 10435,
+        "earlier_note": "xkeyboard-config fell from 45 to 10 when Mach-O and window gates stopped applying. libxkbcommon-1.13.2 added 15. Net -20. No gate weight changed.",
+        "historical_rows": [
+            {"id": "xkeyboard-config", "reason": "corrected_applicability", "before": 45, "after": 10, "delta": -35},
+            {"id": "libxkbcommon-1.13.2", "reason": "newly_catalogued", "before": None, "after": 15, "delta": 15},
+        ],
+        "rows": rows,
+    }
+
+
+def evidence_inventory(root=ROOT):
+    """SHA-256 of every evidence file, then a digest of those rows."""
+    rows = []
+    for path in sorted((root / "evidence").glob("*")):
+        if not path.is_file():
+            continue
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        rows.append({"path": f"evidence/{path.name}", "sha256": digest})
+    payload = "".join(f"{row['path']}\n{row['sha256']}\n" for row in rows).encode()
+    return rows, hashlib.sha256(payload).hexdigest()
+
+
+def artifact_class(pid, src, row):
+    src = src or {}
+    explicit = src.get("artifact_class")
+    if explicit:
+        return explicit
+    status = src.get("build_status", "not_started")
+    if status == "installed_headers":
+        return "installed_headers"
+    if status == "artifact_untracked":
+        return "untracked_artifact"
+    if status == "partial":
+        return "partial_build"
+    if src.get("role") == "host":
+        return "host_tool"
+    if row.get("language") == "xml":
+        return "protocol_data"
+    if status == "compiled" and row.get("language") in ("c", "cpp", "rust"):
+        return "native_library"
+    return "unclassified"
 
 
 def gate_state(pid, gate, src):
@@ -281,6 +357,7 @@ def main():
             "patches": (src or {}).get("patches") or None,
             "role": (src or {}).get("role") or None,
             "revision": (src or {}).get("revision"),
+            "artifact_class": artifact_class(row["id"], src, row),
             "build_status": (src or {}).get("build_status", "not_started"),
             "runtime_status": (src or {}).get("runtime_status", "unknown"),
             "depends": [d for d in ((src or {}).get("depends") or "").split() if d],
@@ -300,11 +377,20 @@ def main():
     summary = {
         "projects": len(projects),
         "audited": sum(1 for p in projects if p["maturity"] >= 1),
-        "compiled": sum(1 for p in projects if p["build_status"] == "compiled"),
+        "compiled": sum(1 for p in projects if p["artifact_class"] in ("native_library", "native_executable") and p["build_status"] == "compiled"),
+        "compiled_native_libraries": sum(1 for p in projects if p["artifact_class"] == "native_library" and p["build_status"] == "compiled"),
+        "compiled_native_executables": sum(1 for p in projects if p["artifact_class"] == "native_executable" and p["build_status"] == "compiled"),
+        "resource_databases": sum(1 for p in projects if p["artifact_class"] == "resource_database"),
+        "protocol_data": sum(1 for p in projects if p["artifact_class"] == "protocol_data"),
+        "partial_builds": sum(1 for p in projects if p["artifact_class"] == "partial_build"),
+        "untracked_artifacts": sum(1 for p in projects if p["artifact_class"] == "untracked_artifact"),
         "configured": sum(1 for p in projects if p["build_status"] in ("compiled", "compile_failed", "configured", "installed_headers", "artifact_untracked", "partial")),
         "headers_installed": sum(1 for p in projects if p["build_status"] == "installed_headers"),
         "host_tools_verified": sum(1 for p in projects if p.get("role") == "host" and p["build_status"] == "compiled"),
         "reproducible_builds": 0,
+        "repeatable_recipe_builds": sum(1 for p in projects if p["id"] == "libxkbcommon-1.13.2"),
+        "bit_identical_builds": 0,
+        "repeatable_note": "libxkbcommon 1.13.2 ran the recipe twice. The dylib hashes differ, so bit-identical reproducibility stays 0.",
         "wayland_infrastructure_compiled": sum(1 for p in projects if p["id"] == "wayland" and any(
             g["id"] == "wayland_compiles" and g["state"] == "passed" for g in p["gates"])),
         "wayland_backend_compiled": sum(1 for p in projects if p["id"] not in ("wayland", "wayland-protocols") and any(
@@ -316,8 +402,11 @@ def main():
         "completion_weight_done": num,
         "completion_weight_applicable": den,
         "completion": round(num / den, 4) if den else 0,
-        "note": "Aggregate completion is summed applicable gate weight. Catalog growth increases the denominator.",
+        "note": "Aggregate completion is summed applicable gate weight. A denominator change is listed in denominator_reconciliation.",
     }
+    files, digest = evidence_inventory()
+    summary["evidence_file_count"] = len(files)
+    reconciliation = denominator_reconciliation(projects)
     head = ""
     git = ROOT / ".git"
     if (git / "HEAD").exists():
@@ -327,16 +416,21 @@ def main():
     doc = {
         "schema_version": 1,
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "engineering_source_revision": head,
         "integration_revision": head,
-        "evidence_digest": "evidence/r5-bison.json+evidence/r006-rootless-gtk.json",
+        "evidence_files": files,
+        "evidence_digest": digest,
+        "last_verified_pages_revision": "1e0030ff27c2f70473cf95fd719a5da231431727",
         "deployment_revision": "1e0030ff27c2f70473cf95fd719a5da231431727",
-        "deployment_note": "Last Pages success known when this file was generated. It is not this file's integration revision.",
+        "deployment_is_current": False,
+        "deployment_note": "last_verified_pages_revision is the last Pages success. It is not engineering_source_revision and it is not current.",
         "build_profile": "wayland-shm",
         "compositor_observations": [
             {"revision": "4f664d1b", "role": "headless SHM lifecycle", "window": "none", "evidence": "engineering round 006, historical"},
-            {"revision": "90df54a318907508635a816ec83aa4b328264826", "artifact": "42885cbb3490a2177903eb9e025262159697de60d9d9726f297d28c9ce0f06c7", "role": "rootless GTK window, AX resize, pointer miss, presentation miss", "evidence": "evidence/r006-rootless-gtk.json"},
+            {"revision": "90df54a318907508635a816ec83aa4b328264826", "tree": "dirty working tree", "artifact": "42885cbb3490a2177903eb9e025262159697de60d9d9726f297d28c9ce0f06c7", "role": "rootless GTK window, AX resize, pointer miss, presentation miss", "evidence": "evidence/r006-rootless-gtk.json", "note": "Executable 42885cbb was observed on a dirty working tree recorded at 90df54a3. It is not a clean build of that published commit."},
         ],
         "summary": summary,
+        "denominator_reconciliation": reconciliation,
         "categories": list(by_cat.values()),
         "projects": projects,
         "dependencies": [

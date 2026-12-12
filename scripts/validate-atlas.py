@@ -95,12 +95,47 @@ def main():
     xkb = next(p for p in doc["projects"] if p["id"] == "libxkbcommon")
     if not any("1.8.1" in (e.get("note") or "") and "1.13.2" in (e.get("note") or "") for e in xkb["evidence"]):
         raise SystemExit("libxkbcommon evidence does not separate Ports 1.8.1 from Wawona 1.13.2")
-    if doc.get("deployment_revision") in (None, "", "not verified"):
-        raise SystemExit("deployment revision missing")
+    if doc.get("deployment_is_current") and doc.get("deployment_revision") != doc.get("engineering_source_revision"):
+        raise SystemExit("current deployment does not match the engineering source")
+    if doc.get("deployment_revision") == doc.get("engineering_source_revision") and not doc.get("deployment_is_current"):
+        raise SystemExit("deployment revision equals the source but is not marked verified")
     if not doc.get("deployment_note"):
         raise SystemExit("deployment note missing")
-    if "r006-rootless-gtk" not in doc.get("evidence_digest", ""):
-        raise SystemExit("evidence digest omits the rootless record")
+    names = [row["path"] for row in doc.get("evidence_files") or []]
+    if "evidence/r006-rootless-gtk.json" not in names:
+        raise SystemExit("evidence inventory omits the rootless record")
+    if "evidence/xkb-1.13.2.json" not in names:
+        raise SystemExit("evidence inventory omits the 1.13.2 record")
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("generate_atlas", ROOT / "scripts" / "generate-atlas.py")
+    gen = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gen)
+    fresh_files, fresh_digest = gen.evidence_inventory()
+    if fresh_digest != doc.get("evidence_digest"):
+        raise SystemExit("stale evidence digest")
+    if fresh_files != doc.get("evidence_files"):
+        raise SystemExit("stale evidence file hashes")
+    if xkc.get("artifact_class") != "resource_database":
+        raise SystemExit("xkeyboard-config counted as a native binary")
+    if doc["summary"]["compiled"] != doc["summary"]["compiled_native_libraries"] + doc["summary"]["compiled_native_executables"]:
+        raise SystemExit("compiled counter mixes classes")
+    if doc["summary"]["bit_identical_builds"] != 0 or doc["summary"]["reproducible_builds"] != 0:
+        raise SystemExit("unsupported bit-identical claim")
+    rebuild = next(g for g in built["gates"] if g["id"] == "clean_rebuild")
+    if rebuild["state"] == "passed":
+        raise SystemExit("clean rebuild awarded without bit-identical artifacts")
+    for obs in doc["compositor_observations"]:
+        if obs.get("artifact", "").startswith("42885cbb") and "dirty" not in (obs.get("tree") or "") and "dirty" not in (obs.get("note") or ""):
+            raise SystemExit("executable 42885cbb attributed to a clean source revision")
+    recon = doc["denominator_reconciliation"]
+    if any(row["reason"] == "unexplained" for row in recon["rows"]):
+        raise SystemExit("unexplained denominator change")
+    delta = sum(row["delta"] for row in recon["rows"])
+    if recon["baseline_applicable"] + delta != den:
+        raise SystemExit("denominator deltas do not add up")
+    hist = sum(row["delta"] for row in recon["historical_rows"])
+    if recon["earlier_applicable"] + hist != recon["baseline_applicable"]:
+        raise SystemExit("10435 to 10415 reconciliation does not add up")
     print(f"ok projects={len(ids)} weight={num}/{den}")
 
 

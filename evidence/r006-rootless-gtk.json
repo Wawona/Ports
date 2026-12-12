@@ -14,6 +14,7 @@
       "id": "rootless-gtk",
       "compositor_revision": "90df54a318907508635a816ec83aa4b328264826",
       "artifact": "42885cbb3490a2177903eb9e025262159697de60d9d9726f297d28c9ce0f06c7",
+      "tree": "dirty working tree recorded at this commit, not a clean checkout",
       "modules": "91fb2bc232e7ec739281c73540dd79cf2e6a9129e9659c5a54c0df4cdb5ae9e5"
     }
   ],
