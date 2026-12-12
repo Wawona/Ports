@@ -1,0 +1,14 @@
+name: Ports manifest
+on:
+  push:
+    branches: [development]
+  pull_request:
+jobs:
+  manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Submodule gitlinks match the manifest
+        run: ./scripts/ports status
+      - name: GTK dependency closure has no cycle
+        run: ./scripts/ports graph gtk

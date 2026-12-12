@@ -1,0 +1,16 @@
+[submodule "toolkits/gtk"]
+	path = toolkits/gtk
+	url = https://github.com/Wawona/gtk.git
+	branch = development
+[submodule "toolkits/qt/qtbase"]
+	path = toolkits/qt/qtbase
+	url = https://github.com/Wawona/qtbase.git
+	branch = dev
+[submodule "toolkits/qt/qtwayland"]
+	path = toolkits/qt/qtwayland
+	url = https://github.com/Wawona/qtwayland.git
+	branch = dev
+[submodule "toolkits/qt/qtdeclarative"]
+	path = toolkits/qt/qtdeclarative
+	url = https://github.com/Wawona/qtdeclarative.git
+	branch = dev

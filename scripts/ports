@@ -1,0 +1,173 @@
+#!/bin/sh
+# Ports integration CLI. Reads manifests/sources.toml. Does not invent success.
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+MANIFEST="$ROOT/manifests/sources.toml"
+cd "$ROOT"
+
+die() { echo "ports: $*" >&2; exit 2; }
+
+field() {
+	# $1 id, $2 key. Values are double-quoted scalars.
+	awk -v id="$1" -v key="$2" '
+		/^\[\[project\]\]/ { if (cur == id && found) exit; cur=""; found=0 }
+		$1 == "id" {
+			v=$3; gsub(/"/, "", v); cur=v
+		}
+		cur == id && $1 == key {
+			v=$0; sub(/^[^=]*= */, "", v); gsub(/^"|"$/, "", v); print v; found=1
+		}
+	' "$MANIFEST"
+}
+
+ids() {
+	awk '$1 == "id" { v=$3; gsub(/"/, "", v); print v }' "$MANIFEST"
+}
+
+require() {
+	field "$1" id >/dev/null || true
+	got=$(field "$1" id || true)
+	[ "$got" = "$1" ] || die "unknown project: $1"
+}
+
+cmd_list() {
+	printf '%-16s %-10s %-14s %s\n' ID METHOD BUILD_STATUS REVISION
+	for id in $(ids); do
+		printf '%-16s %-10s %-14s %s\n' "$id" "$(field "$id" method)" "$(field "$id" build_status)" "$(field "$id" revision)"
+	done
+}
+
+cmd_info() {
+	require "$1"
+	for k in id name category method upstream fork revision integrity license depends build configure capabilities classification patches arch build_status runtime_status role path; do
+		printf '%s=%s\n' "$k" "$(field "$1" "$k")"
+	done
+}
+
+# Depth-first deps. Cycle -> exit 2.
+cmd_graph() {
+	require "$1"
+	seen=" "
+	walk() {
+		case "$seen" in *" $1 "*) die "cycle at $1" ;; esac
+		seen="$seen$1 "
+		deps=$(field "$1" depends)
+		for d in $deps; do
+			walk_id=$d
+			# recurse via function arg
+			set -- "$d"
+			walk
+			set -- "$walk_id"
+		done
+		echo "$1"
+	}
+	# The nested set is messy. Use a stack file instead.
+	: > "$ROOT/cache/.graph.tmp" 2>/dev/null || mkdir -p "$ROOT/cache"
+	: > "$ROOT/cache/.graph.tmp"
+	graph_walk() {
+		id=$1
+		if grep -qx "$id" "$ROOT/cache/.graph.stack" 2>/dev/null; then
+			die "cycle at $id"
+		fi
+		if grep -qx "$id" "$ROOT/cache/.graph.done" 2>/dev/null; then
+			return
+		fi
+		echo "$id" >> "$ROOT/cache/.graph.stack"
+		for d in $(field "$id" depends); do
+			require "$d"
+			graph_walk "$d"
+		done
+		grep -vx "$id" "$ROOT/cache/.graph.stack" > "$ROOT/cache/.graph.stack.next" || true
+		mv "$ROOT/cache/.graph.stack.next" "$ROOT/cache/.graph.stack"
+		echo "$id" >> "$ROOT/cache/.graph.done"
+		echo "$id"
+	}
+	: > "$ROOT/cache/.graph.stack"
+	: > "$ROOT/cache/.graph.done"
+	graph_walk "$1"
+}
+
+cmd_fetch() {
+	require "$1"
+	method=$(field "$1" method)
+	case "$method" in
+	submodule)
+		path=$(field "$1" path)
+		rev=$(field "$1" revision)
+		[ -n "$path" ] || die "$1 has no submodule path"
+		git submodule update --init -- "$path"
+		got=$(git -C "$path" rev-parse HEAD)
+		[ "$got" = "$rev" ] || die "$path HEAD $got != manifest $rev"
+		echo "fetched $1 at $got"
+		;;
+	tarball)
+		url=$(field "$1" upstream)
+		sum=$(field "$1" integrity)
+		[ -n "$sum" ] || die "$1 has no integrity hash; refusing to fetch"
+		mkdir -p "$ROOT/cache"
+		base=$(basename "$url")
+		dest="$ROOT/cache/$base"
+		if [ ! -f "$dest" ]; then
+			curl -fsSL -o "$dest" "$url"
+		fi
+		got=$(shasum -a 256 "$dest" | awk '{print $1}')
+		[ "$got" = "$sum" ] || die "integrity mismatch for $1"
+		echo "verified $dest"
+		;;
+	patch)
+		die "$1 is a local patch series, not a remote checkout. See patches/."
+		;;
+	*)
+		die "unknown method $method"
+		;;
+	esac
+}
+
+cmd_build() {
+	require "$1"
+	die "build is not wired for $1 in this revision. Upstream build status: $(field "$1" build_status)"
+}
+
+cmd_verify() {
+	require "$1"
+	die "verify is not wired for $1"
+}
+
+cmd_test() {
+	require "$1"
+	die "test is not wired for $1"
+}
+
+cmd_status() {
+	echo "manifest $MANIFEST"
+	fail=0
+	for id in $(ids); do
+		method=$(field "$id" method)
+		rev=$(field "$id" revision)
+		if [ "$method" = submodule ]; then
+			path=$(field "$id" path)
+			link=$(git rev-parse ":$path" 2>/dev/null || echo MISSING)
+			if [ "$link" = "$rev" ]; then
+				echo "ok   $id $path $rev"
+			else
+				echo "FAIL $id gitlink=$link manifest=$rev"
+				fail=1
+			fi
+		else
+			echo "ok   $id $method $rev"
+		fi
+	done
+	exit "$fail"
+}
+
+case "${1:-}" in
+list) cmd_list ;;
+info) [ $# -eq 2 ] || die "usage: ports info <id>"; cmd_info "$2" ;;
+graph) [ $# -eq 2 ] || die "usage: ports graph <id>"; cmd_graph "$2" ;;
+fetch) [ $# -eq 2 ] || die "usage: ports fetch <id>"; cmd_fetch "$2" ;;
+build) [ $# -eq 2 ] || die "usage: ports build <id>"; cmd_build "$2" ;;
+verify) [ $# -eq 2 ] || die "usage: ports verify <id>"; cmd_verify "$2" ;;
+test) [ $# -eq 2 ] || die "usage: ports test <id>"; cmd_test "$2" ;;
+status) cmd_status ;;
+*) die "usage: ports list|info|graph|fetch|build|verify|test|status" ;;
+esac

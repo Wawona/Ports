@@ -1,0 +1,230 @@
+diff --git a/meson.build b/meson.build
+index a5ef524..41af13d 100644
+--- a/meson.build
++++ b/meson.build
+@@ -16,7 +16,7 @@ config_h.set_quoted('PACKAGE', meson.project_name())
+ config_h.set_quoted('PACKAGE_VERSION', meson.project_version())
+ 
+ cc_args = []
+-if host_machine.system() not in ['freebsd', 'openbsd']
++if host_machine.system() not in ['freebsd', 'openbsd', 'darwin']
+ 	cc_args += ['-D_POSIX_C_SOURCE=200809L']
+ endif
+ add_project_arguments(cc_args, language: 'c')
+@@ -69,9 +69,9 @@ endif
+ config_h.set10('HAVE_BROKEN_MSG_CMSG_CLOEXEC', have_broken_msg_cmsg_cloexec)
+ 
+ if get_option('libraries')
+-	if host_machine.system() in ['freebsd', 'openbsd']
+-		# When building for FreeBSD, epoll(7) is provided by a userspace
+-		# wrapper around kqueue(2).
++	if host_machine.system() in ['freebsd', 'openbsd', 'darwin']
++		# Darwin and the BSDs have no epoll, signalfd, or timerfd.
++		# epoll-shim supplies those calls on top of kqueue.
+ 		epoll_dep = dependency('epoll-shim')
+ 	else
+ 		# Otherwise, assume that epoll(7) is supported natively.
+diff --git a/src/connection.c b/src/connection.c
+index 8870fd2..846404c 100644
+--- a/src/connection.c
++++ b/src/connection.c
+@@ -25,6 +25,12 @@
+  */
+ 
+ #define _GNU_SOURCE
++#ifdef __APPLE__
++#define _DARWIN_C_SOURCE
++#ifndef MSG_NOSIGNAL
++#define MSG_NOSIGNAL 0
++#endif
++#endif
+ 
+ #include <assert.h>
+ #include <math.h>
+diff --git a/src/event-loop.c b/src/event-loop.c
+index 45222f7..6c968cc 100644
+--- a/src/event-loop.c
++++ b/src/event-loop.c
+@@ -38,6 +38,12 @@
+ #include <sys/epoll.h>
+ #include <sys/signalfd.h>
+ #include <sys/timerfd.h>
++#ifdef __APPLE__
++struct itimerspec {
++	struct timespec it_interval;
++	struct timespec it_value;
++};
++#endif
+ #include <unistd.h>
+ #include "wayland-util.h"
+ #include "wayland-private.h"
+diff --git a/src/wayland-client.c b/src/wayland-client.c
+index ef305c3..2a5f151 100644
+--- a/src/wayland-client.c
++++ b/src/wayland-client.c
+@@ -1229,6 +1229,11 @@ wl_display_connect_to_fd(int fd)
+ 		return NULL;
+ 	}
+ 
++	if (wl_os_set_nosigpipe(fd) < 0) {
++		close(fd);
++		free(display);
++		return NULL;
++	}
+ 	display->fd = fd;
+ 	wl_map_init(&display->objects, WL_MAP_CLIENT_SIDE);
+ 	wl_event_queue_init(&display->default_queue, display, "Default Queue");
+diff --git a/src/wayland-os.c b/src/wayland-os.c
+index f00ead4..0727623 100644
+--- a/src/wayland-os.c
++++ b/src/wayland-os.c
+@@ -24,6 +24,9 @@
+  */
+ 
+ #define _GNU_SOURCE
++#ifdef __APPLE__
++#define _DARWIN_C_SOURCE
++#endif
+ 
+ #include "../config.h"
+ 
+@@ -70,22 +73,47 @@ err:
+ 	return -1;
+ }
+ 
++int
++wl_os_set_nosigpipe(int fd)
++{
++#ifdef SO_NOSIGPIPE
++	int one = 1;
++
++	if (fd < 0)
++		return -1;
++	if (setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof one) < 0)
++		return -1;
++#else
++	(void)fd;
++#endif
++	return 0;
++}
++
+ int
+ wl_os_socket_cloexec(int domain, int type, int protocol)
+ {
+ 	int fd;
+ 
++#ifndef SOCK_CLOEXEC
++	fd = wl_socket(domain, type, protocol);
++	fd = set_cloexec_or_close(fd);
++#else
+ 	fd = wl_socket(domain, type | SOCK_CLOEXEC, protocol);
+-	if (fd >= 0)
+-		return fd;
+-	if (errno != EINVAL)
++	if (fd < 0) {
++		if (errno != EINVAL)
++			return -1;
++		fd = wl_socket(domain, type, protocol);
++		fd = set_cloexec_or_close(fd);
++	}
++#endif
++	if (fd >= 0 && wl_os_set_nosigpipe(fd) < 0) {
++		close(fd);
+ 		return -1;
+-
+-	fd = wl_socket(domain, type, protocol);
+-	return set_cloexec_or_close(fd);
++	}
++	return fd;
+ }
+ 
+-#if defined(__FreeBSD__)
++#if defined(__FreeBSD__) || defined(__APPLE__)
+ int
+ wl_os_socket_peercred(int sockfd, uid_t *uid, gid_t *gid, pid_t *pid)
+ {
+@@ -98,8 +126,16 @@ wl_os_socket_peercred(int sockfd, uid_t *uid, gid_t *gid, pid_t *pid)
+ 		return -1;
+ 	*uid = ucred.cr_uid;
+ 	*gid = ucred.cr_gid;
+-#if HAVE_XUCRED_CR_PID
+-	/* Since https://cgit.freebsd.org/src/commit/?id=c5afec6e895a */
++#if defined(__APPLE__) && defined(LOCAL_PEERPID)
++	{
++		pid_t peer = -1;
++		socklen_t plen = sizeof peer;
++
++		if (getsockopt(sockfd, SOL_LOCAL, LOCAL_PEERPID, &peer, &plen) < 0)
++			return -1;
++		*pid = peer;
++	}
++#elif HAVE_XUCRED_CR_PID
+ 	*pid = ucred.cr_pid;
+ #else
+ 	*pid = 0;
+@@ -178,7 +214,7 @@ recvmsg_cloexec_fallback(int sockfd, struct msghdr *msg, int flags)
+ ssize_t
+ wl_os_recvmsg_cloexec(int sockfd, struct msghdr *msg, int flags)
+ {
+-#if HAVE_BROKEN_MSG_CMSG_CLOEXEC
++#if !defined(MSG_CMSG_CLOEXEC) || HAVE_BROKEN_MSG_CMSG_CLOEXEC
+ 	/*
+ 	 * FreeBSD had a broken implementation of MSG_CMSG_CLOEXEC between 2015
+ 	 * and 2021, so we have to use the non-MSG_CMSG_CLOEXEC fallback
+@@ -222,14 +258,24 @@ wl_os_accept_cloexec(int sockfd, struct sockaddr *addr, socklen_t *addrlen)
+ 
+ #ifdef HAVE_ACCEPT4
+ 	fd = accept4(sockfd, addr, addrlen, SOCK_CLOEXEC);
+-	if (fd >= 0)
++	if (fd >= 0) {
++		if (wl_os_set_nosigpipe(fd) < 0) {
++			close(fd);
++			return -1;
++		}
+ 		return fd;
++	}
+ 	if (errno != ENOSYS)
+ 		return -1;
+ #endif
+ 
+ 	fd = accept(sockfd, addr, addrlen);
+-	return set_cloexec_or_close(fd);
++	fd = set_cloexec_or_close(fd);
++	if (fd >= 0 && wl_os_set_nosigpipe(fd) < 0) {
++		close(fd);
++		return -1;
++	}
++	return fd;
+ }
+ 
+ /*
+diff --git a/src/wayland-os.h b/src/wayland-os.h
+index 068fd2f..43dbe0a 100644
+--- a/src/wayland-os.h
++++ b/src/wayland-os.h
+@@ -32,6 +32,9 @@
+ int
+ wl_os_socket_cloexec(int domain, int type, int protocol);
+ 
++int
++wl_os_set_nosigpipe(int fd);
++
+ int
+ wl_os_socket_peercred(int sockfd, uid_t *uid, gid_t *gid, pid_t *pid);
+ 
+diff --git a/src/wayland-server.c b/src/wayland-server.c
+index 0ba1bcc..0698306 100644
+--- a/src/wayland-server.c
++++ b/src/wayland-server.c
+@@ -537,6 +537,11 @@ wl_client_create(struct wl_display *display, int fd)
+ 		return NULL;
+ 
+ 	wl_priv_signal_init(&client->resource_created_signal);
++	if (wl_os_set_nosigpipe(fd) < 0) {
++		free(client);
++		return NULL;
++	}
++
+ 	client->display = display;
+ 	client->source = wl_event_loop_add_fd(display->loop, fd,
+ 					      WL_EVENT_READABLE,
