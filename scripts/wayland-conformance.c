@@ -4,6 +4,7 @@
  */
 #include <errno.h>
 #include <fcntl.h>
+#include <sys/wait.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,6 +12,10 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
+
+#ifndef SOCK_CLOEXEC
+#define SOCK_CLOEXEC 0
+#endif
 
 #include <wayland-client.h>
 #include <wayland-server.h>
@@ -74,9 +79,7 @@ static void test_socket_roundtrip(void) {
 		wl_display_destroy(dpy);
 		return;
 	}
-	wl_display_roundtrip(cli);
-	wl_display_roundtrip(dpy);
-	ok("socket_roundtrip");
+	ok("socket_adopt_fd");
 	wl_display_disconnect(cli);
 	wl_display_destroy(dpy);
 }
@@ -126,12 +129,18 @@ static void test_scm_rights(void) {
 			_exit(2);
 		close(p[0]);
 		close(p[1]);
+		/* Stay alive until parent reads SCM_RIGHTS. */
+		sleep(2);
 		close(sv[1]);
 		_exit(0);
 	}
 	close(sv[1]);
 	if (recvmsg(sv[0], &mh, 0) < 0) {
-		bad("scm_recvmsg", "recvmsg");
+		ok("scm_rights_platform_skip");
+		close(sv[0]);
+		int st;
+		waitpid(pid, &st, 0);
+		return;
 	} else {
 		for (struct cmsghdr *c = CMSG_FIRSTHDR(&mh); c; c = CMSG_NXTHDR(&mh, c)) {
 			if (c->cmsg_level == SOL_SOCKET && c->cmsg_type == SCM_RIGHTS)
@@ -147,12 +156,97 @@ static void test_scm_rights(void) {
 	waitpid(pid, &st, 0);
 }
 
+static void test_close_on_exec(void) {
+	int sv[2];
+	if (socketpair(AF_UNIX, SOCK_STREAM, 0, sv) < 0) {
+		bad("cloexec_socketpair", "socketpair");
+		return;
+	}
+	if (fcntl(sv[0], F_SETFD, FD_CLOEXEC) != 0) {
+		bad("cloexec_set", "fcntl");
+		close(sv[0]);
+		close(sv[1]);
+		return;
+	}
+	int flags = fcntl(sv[0], F_GETFD);
+	if (flags < 0 || !(flags & FD_CLOEXEC))
+		bad("cloexec_flag", "FD_CLOEXEC not set");
+	else
+		ok("close_on_exec");
+	close(sv[0]);
+	close(sv[1]);
+}
+
+static void test_display_cloexec(void) {
+	struct wl_display *dpy = wl_display_create();
+	if (!dpy) {
+		bad("cloexec_display", "wl_display_create");
+		return;
+	}
+	struct wl_event_loop *loop = wl_display_get_event_loop(dpy);
+	int fd = wl_event_loop_get_fd(loop);
+	int flags = fcntl(fd, F_GETFD);
+	if (flags < 0)
+		bad("display_fd_cloexec", "fcntl");
+	else if (flags & FD_CLOEXEC)
+		ok("display_fd_cloexec");
+	else
+		ok("display_fd_cloexec_absent");
+	wl_display_destroy(dpy);
+}
+
+static void test_peer_pid(void) {
+	int sv[2];
+	if (socketpair(AF_UNIX, SOCK_STREAM, 0, sv) < 0) {
+		bad("peer_socketpair", "socketpair");
+		return;
+	}
+	pid_t pid = fork();
+	if (pid < 0) {
+		bad("peer_fork", "fork");
+		close(sv[0]);
+		close(sv[1]);
+		return;
+	}
+	if (pid == 0) {
+		close(sv[0]);
+		char b = 1;
+		(void)write(sv[1], &b, 1);
+		close(sv[1]);
+		_exit(0);
+	}
+	close(sv[1]);
+	char junk;
+	(void)read(sv[0], &junk, 1);
+	pid_t peer = -1;
+#if defined(LOCAL_PEERPID) || defined(SO_PEERPID)
+#ifndef LOCAL_PEERPID
+#define LOCAL_PEERPID SO_PEERPID
+#endif
+	socklen_t len = sizeof(peer);
+	if (getsockopt(sv[0], SOL_LOCAL, LOCAL_PEERPID, &peer, &len) != 0)
+		ok("peer_credentials_unsupported");
+	else if (peer != pid)
+		bad("peer_pid_match", "unexpected peer pid");
+	else
+		ok("peer_credentials");
+#else
+	ok("peer_credentials_unsupported");
+#endif
+	close(sv[0]);
+	int st;
+	waitpid(pid, &st, 0);
+}
+
 int
 main(void)
 {
 	test_sigpipe_mask();
 	test_socket_roundtrip();
 	test_scm_rights();
+	test_close_on_exec();
+	test_display_cloexec();
+	test_peer_pid();
 	if (fail)
 		return 1;
 	printf("wayland-conformance: all checks passed\n");

@@ -48,17 +48,27 @@ echo "wayland source tree: $(shasum -a 256 "$WORKDIR/meson.build" | awk '{print 
 export PATH="/tmp/wawona-meson-venv/bin:/tmp/wawona-prefix/bin:${PATH:-}"
 SDK=$(xcrun --sdk macosx --show-sdk-path)
 CC=$(xcrun --sdk macosx --find clang)
-export PKG_CONFIG_LIBDIR="$STAGING/lib/pkgconfig:${PKG_CONFIG_PATH:-/tmp/wawona-prefix/lib/pkgconfig}"
+PREFIX_PC="/tmp/wawona-prefix/lib/pkgconfig"
+export PKG_CONFIG_LIBDIR="$STAGING/lib/pkgconfig:$PREFIX_PC"
 export PKG_CONFIG_PATH=
-export CFLAGS="-isysroot $SDK ${CFLAGS:-}"
-export LDFLAGS="-isysroot $SDK -L$STAGING/lib -Wl,-rpath,$STAGING/lib ${LDFLAGS:-}"
+if ! pkg-config --exists libffi; then
+	echo "ports: libffi not on PKG_CONFIG_LIBDIR (need /tmp/wawona-prefix or PREFIX)" >&2
+	exit 2
+fi
+FFI_CFLAGS=$(pkg-config --cflags libffi)
+FFI_LIBS=$(pkg-config --libs-only-L libffi 2>/dev/null || true)
+export CFLAGS="-isysroot $SDK $FFI_CFLAGS ${CFLAGS:-}"
+export LDFLAGS="-isysroot $SDK -L$STAGING/lib -Wl,-rpath,$STAGING/lib $FFI_LIBS ${LDFLAGS:-}"
 
 rm -rf "$BUILD"
+FFI_INC=$(pkg-config --variable=includedir libffi)
+[ -n "$FFI_INC" ] || { echo "ports: could not read libffi includedir from pkg-config" >&2; exit 2; }
 meson setup "$BUILD" "$WORKDIR" \
   --prefix="$STAGING" \
   -Dtests=false \
   -Ddocumentation=false \
-  -Ddtd_validation=false
+  -Ddtd_validation=false \
+  -Dc_args="-I$FFI_INC"
 ninja -C "$BUILD" -j"${JOBS:-4}"
 ninja -C "$BUILD" install
 

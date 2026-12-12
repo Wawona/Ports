@@ -13,7 +13,9 @@ CC=$(xcrun --sdk macosx --find clang)
 	exit 2
 }
 
-export PKG_CONFIG_LIBDIR="$STAGING/lib/pkgconfig"
+PREFIX_PC="/tmp/wawona-prefix/lib/pkgconfig"
+export PATH="/tmp/wawona-prefix/bin:${PATH:-}"
+export PKG_CONFIG_LIBDIR="$STAGING/lib/pkgconfig:$PREFIX_PC"
 export PKG_CONFIG_PATH=
 mkdir -p "$BUILD"
 CFLAGS=$(pkg-config --cflags wayland-client wayland-server)

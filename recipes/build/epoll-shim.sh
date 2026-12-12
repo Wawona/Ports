@@ -15,9 +15,14 @@ dirty=$(git -C "$SRC" status --porcelain || true)
 [ -z "$dirty" ] || { echo "ports: refusing to build dirty $SRC" >&2; exit 2; }
 got=$(git -C "$SRC" rev-parse HEAD)
 [ "$got" = "$EXPECTED" ] || { echo "ports: epoll-shim revision mismatch ($got)" >&2; exit 2; }
-tag=$(git -C "$SRC" rev-parse "${TAG}^{}")
-[ "$tag" = "$EXPECTED" ] || { echo "ports: epoll-shim tag mismatch ($tag)" >&2; exit 2; }
-echo "epoll-shim pin: $TAG $EXPECTED"
+# Shallow `ports fetch` may omit tags. Commit pin is authoritative; tag is cosmetic.
+if git -C "$SRC" rev-parse "${TAG}^{}" >/dev/null 2>&1; then
+	tag=$(git -C "$SRC" rev-parse "${TAG}^{}")
+	[ "$tag" = "$EXPECTED" ] || { echo "ports: epoll-shim tag mismatch ($tag)" >&2; exit 2; }
+	echo "epoll-shim pin: $TAG $EXPECTED"
+else
+	echo "epoll-shim pin: commit $EXPECTED (tag $TAG not in shallow clone)"
+fi
 echo "epoll-shim tree: $(git -C "$SRC" rev-parse 'HEAD^{tree}')"
 
 export PATH="/tmp/wawona-meson-venv/bin:/tmp/wawona-prefix/bin:${PATH:-}"
