@@ -7,4 +7,4 @@ purpose = "Darwin portability for Wayland 1.24.0. Exclude Darwin from _POSIX_C_S
 author = "Alex Spaulding <aspauldingcode@gmail.com>"
 integrity = "78c6db53099095387e0be91bb8d0ba5b6cd0a00612ebb32eafbc41d56f66a5e0"
 upstream_status = "not submitted"
-verification = "not yet rebuilt"
+verification = "recipes/build/wayland.sh and recipes/test/wayland.sh (compile pending host resources)"
