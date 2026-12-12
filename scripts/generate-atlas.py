@@ -45,6 +45,7 @@ NOT_A_WINDOW_SYSTEM = {
     "zlib", "pcre2", "libffi", "freetype", "pixman", "harfbuzz", "fontconfig",
     "libpng", "libjpeg", "libtiff", "fribidi", "expat", "graphene", "epoxy",
     "cairo", "pango", "gdk-pixbuf", "wayland-protocols", "xkbcommon",
+    "bison", "xorgproto", "sassc",
 }
 
 BUILD_RANK = {
@@ -131,7 +132,7 @@ def gate_state(pid, gate, src):
             return "in_progress", True
         return "not_started", True
     if gate == "configures":
-        if status == "compiled":
+        if status in ("compiled", "compile_failed"):
             return "passed", True
         if status == "configure_failed":
             return "failed", True
@@ -141,6 +142,8 @@ def gate_state(pid, gate, src):
     if gate in ("compiles_arm64", "mach_o"):
         if status == "compiled":
             return "passed", True
+        if status == "compile_failed":
+            return "failed", True
         if status == "configure_failed":
             return "not_started", True
         return "not_started", True
@@ -265,7 +268,9 @@ def main():
         "projects": len(projects),
         "audited": sum(1 for p in projects if p["maturity"] >= 1),
         "compiled": sum(1 for p in projects if p["build_status"] == "compiled"),
-        "wayland_backend_compiled": sum(1 for p in projects if any(
+        "wayland_infrastructure_compiled": sum(1 for p in projects if p["id"] == "wayland" and any(
+            g["id"] == "wayland_compiles" and g["state"] == "passed" for g in p["gates"])),
+        "wayland_backend_compiled": sum(1 for p in projects if p["id"] not in ("wayland", "wayland-protocols") and any(
             g["id"] == "wayland_compiles" and g["state"] == "passed" for g in p["gates"])),
         "graphically_verified": sum(1 for p in projects if any(
             g["id"] == "graphical_verified" and g["state"] == "passed" for g in p["gates"])),

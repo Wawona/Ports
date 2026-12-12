@@ -1,0 +1,10 @@
+[[patch]]
+id = "wayland-1.24.0-darwin"
+project = "wayland"
+upstream_revision = "tarball wayland-1.24.0.tar.xz sha256 82892487a01ad67b334eca83b54317a7c86a03a89cfadacfef5211f11a5d0536"
+file = "0001-Darwin-portability-for-Wayland-1.24.0.patch"
+purpose = "Darwin portability for Wayland 1.24.0. Exclude Darwin from _POSIX_C_SOURCE, use epoll-shim, SO_NOSIGPIPE, LOCAL_PEERPID, and a poll wrapper that is not ppoll."
+author = "Alex Spaulding <aspauldingcode@gmail.com>"
+integrity = "78c6db53099095387e0be91bb8d0ba5b6cd0a00612ebb32eafbc41d56f66a5e0"
+upstream_status = "not submitted"
+verification = "not yet rebuilt"

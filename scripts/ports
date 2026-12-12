@@ -31,6 +31,21 @@ require() {
 	[ "$got" = "$1" ] || die "unknown project: $1"
 }
 
+# Refuse to reset, clean, or extract over a tree that has uncommitted work.
+refuse_dirty() {
+	dest=$1
+	[ -d "$dest" ] || return 0
+	if [ -d "$dest/.git" ] || [ -f "$dest/.git" ]; then
+		dirty=$(git -C "$dest" status --porcelain 2>/dev/null || true)
+		if [ -n "$dirty" ]; then
+			echo "$dirty" >&2
+			die "refusing to overwrite dirty source tree $dest"
+		fi
+	elif [ -n "$(find "$dest" -mindepth 1 -print -quit 2>/dev/null)" ]; then
+		die "refusing to extract over non-empty source tree $dest"
+	fi
+}
+
 cmd_list() {
 	printf '%-16s %-10s %-14s %s\n' ID METHOD BUILD_STATUS REVISION
 	for id in $(ids); do
@@ -94,10 +109,9 @@ cmd_fetch() {
 			git init -q "$dest"
 			git -C "$dest" remote add origin "$url"
 		fi
+		refuse_dirty "$dest"
 		git -C "$dest" fetch --depth 1 origin "$rev"
-		git -C "$dest" checkout -q --detach --force FETCH_HEAD
-		git -C "$dest" reset -q --hard FETCH_HEAD
-		git -C "$dest" clean -qfd
+		git -C "$dest" checkout -q --detach FETCH_HEAD
 		got=$(git -C "$dest" rev-parse HEAD)
 		[ "$got" = "$rev" ] || die "$1 fetched $got, manifest wants $rev"
 		patchdir=$(field "$1" patches)
@@ -135,7 +149,10 @@ cmd_fetch() {
 
 cmd_build() {
 	require "$1"
-	die "build is not wired for $1 in this revision. Upstream build status: $(field "$1" build_status)"
+	recipe="$ROOT/recipes/build/$1.sh"
+	[ -f "$recipe" ] || die "build is not wired for $1"
+	# shellcheck disable=SC1090
+	sh "$recipe"
 }
 
 cmd_verify() {
@@ -166,7 +183,9 @@ cmd_verify() {
 
 cmd_test() {
 	require "$1"
-	die "test is not wired for $1"
+	recipe="$ROOT/recipes/test/$1.sh"
+	[ -f "$recipe" ] || die "test is not wired for $1"
+	sh "$recipe"
 }
 
 cmd_status() {

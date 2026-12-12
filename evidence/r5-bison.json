@@ -1,0 +1,18 @@
+{
+  "project_id": "bison",
+  "source_revision": "3.8.2",
+  "source_integrity": "9bba0214ccf7f1079c5d59210045227bcf619519840ebfa80cd3849cff5a5bf2",
+  "integrity_method": "local SHA-256 of the official GNU FTP asset; GNU ships a detached signature, not a digest",
+  "patch_digest": "",
+  "build_profile": "host-tools, --disable-nls",
+  "host_architecture": "arm64",
+  "target_architecture": "arm64",
+  "compiler": "Apple clang 21.0.0",
+  "sdk": "MacOSX 27.2",
+  "command": "./configure --prefix=host-tools --disable-nls && make -j4 && make install",
+  "exit_status": 0,
+  "result": "compiled",
+  "test_identifier": "ports test bison",
+  "test_result": "grammar calc.y produced a non-empty parser",
+  "verification_date": "2026-12-12"
+}

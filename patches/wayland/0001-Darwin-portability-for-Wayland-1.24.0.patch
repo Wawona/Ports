@@ -1,0 +1,346 @@
+From b1cc8a31bea0b2d097d3008d8a9875fa021067bd Mon Sep 17 00:00:00 2001
+From: Alex Spaulding <aspauldingcode@gmail.com>
+Date: Fri, 11 Dec 2026 21:23:42 -0800
+Subject: [PATCH] Darwin portability for Wayland 1.24.0
+
+---
+ meson.build          | 12 +++++---
+ src/connection.c     |  6 ++++
+ src/event-loop.c     | 22 ++++++++++++++
+ src/wayland-client.c | 56 ++++++++++++++++++++++++++++++++++-
+ src/wayland-os.c     | 69 +++++++++++++++++++++++++++++++++++++-------
+ src/wayland-os.h     |  3 ++
+ src/wayland-server.c |  5 ++++
+ 7 files changed, 157 insertions(+), 16 deletions(-)
+
+diff --git a/meson.build b/meson.build
+index ef34ba4..de27b9d 100644
+--- a/meson.build
++++ b/meson.build
+@@ -16,7 +16,7 @@ config_h.set_quoted('PACKAGE', meson.project_name())
+ config_h.set_quoted('PACKAGE_VERSION', meson.project_version())
+ 
+ cc_args = []
+-if host_machine.system() not in ['freebsd', 'openbsd']
++if host_machine.system() not in ['freebsd', 'openbsd', 'darwin']
+ 	cc_args += ['-D_POSIX_C_SOURCE=200809L']
+ endif
+ add_project_arguments(cc_args, language: 'c')
+@@ -51,6 +51,10 @@ foreach f: have_funcs
+ 	config_h.set('HAVE_' + f.underscorify().to_upper(), cc.has_function(f))
+ endforeach
+ config_h.set10('HAVE_XUCRED_CR_PID', cc.has_member('struct xucred', 'cr_pid', prefix : '#include <sys/ucred.h>'))
++# epoll-shim's sys/timerfd.h only forward-declares struct itimerspec.
++# macOS 27.2 public headers do not define it. Record whether the system does.
++config_h.set10('HAVE_ITIMERSPEC', cc.has_type('struct itimerspec', prefix: '''#include <time.h>
++#include <sys/time.h>'''))
+ have_broken_msg_cmsg_cloexec = false
+ if host_machine.system() == 'freebsd'
+ 	have_broken_msg_cmsg_cloexec = not cc.compiles('''
+@@ -69,9 +73,9 @@ endif
+ config_h.set10('HAVE_BROKEN_MSG_CMSG_CLOEXEC', have_broken_msg_cmsg_cloexec)
+ 
+ if get_option('libraries')
+-	if host_machine.system() in ['freebsd', 'openbsd']
+-		# When building for FreeBSD, epoll(7) is provided by a userspace
+-		# wrapper around kqueue(2).
++	if host_machine.system() in ['freebsd', 'openbsd', 'darwin']
++		# Darwin and the BSDs have no epoll, signalfd, or timerfd.
++		# epoll-shim supplies those calls on top of kqueue.
+ 		epoll_dep = dependency('epoll-shim')
+ 	else
+ 		# Otherwise, assume that epoll(7) is supported natively.
+diff --git a/src/connection.c b/src/connection.c
+index 3ef8688..412942a 100644
+--- a/src/connection.c
++++ b/src/connection.c
+@@ -25,6 +25,12 @@
+  */
+ 
+ #define _GNU_SOURCE
++#ifdef __APPLE__
++#define _DARWIN_C_SOURCE
++#ifndef MSG_NOSIGNAL
++#define MSG_NOSIGNAL 0
++#endif
++#endif
+ 
+ #include <math.h>
+ #include <stdlib.h>
+diff --git a/src/event-loop.c b/src/event-loop.c
+index 89294fd..48bce09 100644
+--- a/src/event-loop.c
++++ b/src/event-loop.c
+@@ -36,6 +36,28 @@
+ #include <sys/un.h>
+ #include <sys/epoll.h>
+ #include <sys/signalfd.h>
++#ifdef __APPLE__
++#include <time.h>
++#include <sys/time.h>
++#include "../config.h"
++/*
++ * epoll-shim <sys/timerfd.h> only forward-declares struct itimerspec.
++ * System time headers are included first so a real definition, if the
++ * SDK grows one, is already complete before the shim. macOS 27.2 public
++ * headers do not define the struct (header search of the SDK found none).
++ * Meson sets HAVE_ITIMERSPEC from cc.has_type. When that is 0, the POSIX
++ * layout (it_interval, it_value) is defined here.
++ * ABI risk: if a later SDK or epoll-shim defines a different layout or
++ * padding, this fallback will disagree. Do not duplicate the struct when
++ * HAVE_ITIMERSPEC is set.
++ */
++#if !HAVE_ITIMERSPEC
++struct itimerspec {
++	struct timespec it_interval;
++	struct timespec it_value;
++};
++#endif
++#endif
+ #include <sys/timerfd.h>
+ #include <unistd.h>
+ #include "timespec-util.h"
+diff --git a/src/wayland-client.c b/src/wayland-client.c
+index 2464e7b..03a4e30 100644
+--- a/src/wayland-client.c
++++ b/src/wayland-client.c
+@@ -39,6 +39,8 @@
+ #include <ctype.h>
+ #include <fcntl.h>
+ #include <poll.h>
++#include <signal.h>
++#include <limits.h>
+ #include <pthread.h>
+ 
+ #include "wayland-util.h"
+@@ -1240,6 +1242,12 @@ wl_display_connect_to_fd(int fd)
+ 		return NULL;
+ 	}
+ 
++	if (wl_os_set_nosigpipe(fd) < 0) {
++		close(fd);
++		free(display);
++		return NULL;
++	}
++
+ 	display->fd = fd;
+ 	wl_map_init(&display->objects, WL_MAP_CLIENT_SIDE);
+ 	wl_event_queue_init(&display->default_queue, display, "Default Queue");
+@@ -1978,6 +1986,52 @@ wl_display_cancel_read(struct wl_display *display)
+ 	pthread_mutex_unlock(&display->mutex);
+ }
+ 
++/*
++ * Wayland 1.24 has one ppoll() call, in wl_display_poll below:
++ *   ret = ppoll(pfd, 1, remaining_timeout, NULL);
++ * The signal mask argument is the literal NULL. No other ppoll call exists
++ * in this tree (src, tests, cursor, egl).
++ *
++ * This wrapper is not ppoll. On Darwin, poll(2) runs only when sigmask is
++ * NULL. A non-NULL mask returns -1 with errno ENOTSUP because poll cannot
++ * install a signal mask for the duration of the wait. The timeout is also
++ * truncated to milliseconds. Other systems still call ppoll unchanged.
++ */
++static int
++wl_ppoll_null_mask_or_poll(struct pollfd *fds, nfds_t nfds,
++			   const struct timespec *timeout,
++			   const sigset_t *sigmask)
++{
++#if defined(__APPLE__)
++	int timeout_ms;
++
++	if (sigmask != NULL) {
++		errno = ENOTSUP;
++		return -1;
++	}
++	if (timeout == NULL) {
++		timeout_ms = -1;
++	} else if (timeout->tv_sec < 0) {
++		timeout_ms = 0;
++	} else if (timeout->tv_sec > (INT_MAX / 1000)) {
++		timeout_ms = INT_MAX;
++	} else {
++		int extra = 0;
++
++		timeout_ms = (int)(timeout->tv_sec * 1000);
++		if (timeout->tv_nsec > 0)
++			extra = (int)(timeout->tv_nsec / 1000000L);
++		if (extra > INT_MAX - timeout_ms)
++			timeout_ms = INT_MAX;
++		else
++			timeout_ms += extra;
++	}
++	return poll(fds, nfds, timeout_ms);
++#else
++	return ppoll(fds, nfds, timeout, sigmask);
++#endif
++}
++
+ static int
+ wl_display_poll(struct wl_display *display,
+ 		short int events,
+@@ -2003,7 +2057,7 @@ wl_display_poll(struct wl_display *display,
+ 			timespec_sub_saturate(&result, &deadline, &now);
+ 			remaining_timeout = &result;
+ 		}
+-		ret = ppoll(pfd, 1, remaining_timeout, NULL);
++		ret = wl_ppoll_null_mask_or_poll(pfd, 1, remaining_timeout, NULL);
+ 	} while (ret == -1 && errno == EINTR);
+ 
+ 	return ret;
+diff --git a/src/wayland-os.c b/src/wayland-os.c
+index f00ead4..f1ba5f4 100644
+--- a/src/wayland-os.c
++++ b/src/wayland-os.c
+@@ -24,6 +24,9 @@
+  */
+ 
+ #define _GNU_SOURCE
++#ifdef __APPLE__
++#define _DARWIN_C_SOURCE
++#endif
+ 
+ #include "../config.h"
+ 
+@@ -70,22 +73,47 @@ err:
+ 	return -1;
+ }
+ 
++int
++wl_os_set_nosigpipe(int fd)
++{
++#ifdef SO_NOSIGPIPE
++	int one = 1;
++
++	if (fd < 0)
++		return -1;
++	if (setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof one) < 0)
++		return -1;
++#else
++	(void)fd;
++#endif
++	return 0;
++}
++
+ int
+ wl_os_socket_cloexec(int domain, int type, int protocol)
+ {
+ 	int fd;
+ 
++#ifndef SOCK_CLOEXEC
++	fd = wl_socket(domain, type, protocol);
++	fd = set_cloexec_or_close(fd);
++#else
+ 	fd = wl_socket(domain, type | SOCK_CLOEXEC, protocol);
+-	if (fd >= 0)
+-		return fd;
+-	if (errno != EINVAL)
++	if (fd < 0) {
++		if (errno != EINVAL)
++			return -1;
++		fd = wl_socket(domain, type, protocol);
++		fd = set_cloexec_or_close(fd);
++	}
++#endif
++	if (fd >= 0 && wl_os_set_nosigpipe(fd) < 0) {
++		close(fd);
+ 		return -1;
+-
+-	fd = wl_socket(domain, type, protocol);
+-	return set_cloexec_or_close(fd);
++	}
++	return fd;
+ }
+ 
+-#if defined(__FreeBSD__)
++#if defined(__FreeBSD__) || defined(__APPLE__)
+ int
+ wl_os_socket_peercred(int sockfd, uid_t *uid, gid_t *gid, pid_t *pid)
+ {
+@@ -98,7 +126,16 @@ wl_os_socket_peercred(int sockfd, uid_t *uid, gid_t *gid, pid_t *pid)
+ 		return -1;
+ 	*uid = ucred.cr_uid;
+ 	*gid = ucred.cr_gid;
+-#if HAVE_XUCRED_CR_PID
++#if defined(__APPLE__) && defined(LOCAL_PEERPID)
++	{
++		pid_t peer = -1;
++		socklen_t plen = sizeof peer;
++
++		if (getsockopt(sockfd, SOL_LOCAL, LOCAL_PEERPID, &peer, &plen) < 0)
++			return -1;
++		*pid = peer;
++	}
++#elif HAVE_XUCRED_CR_PID
+ 	/* Since https://cgit.freebsd.org/src/commit/?id=c5afec6e895a */
+ 	*pid = ucred.cr_pid;
+ #else
+@@ -178,7 +215,7 @@ recvmsg_cloexec_fallback(int sockfd, struct msghdr *msg, int flags)
+ ssize_t
+ wl_os_recvmsg_cloexec(int sockfd, struct msghdr *msg, int flags)
+ {
+-#if HAVE_BROKEN_MSG_CMSG_CLOEXEC
++#if !defined(MSG_CMSG_CLOEXEC) || HAVE_BROKEN_MSG_CMSG_CLOEXEC
+ 	/*
+ 	 * FreeBSD had a broken implementation of MSG_CMSG_CLOEXEC between 2015
+ 	 * and 2021, so we have to use the non-MSG_CMSG_CLOEXEC fallback
+@@ -222,14 +259,24 @@ wl_os_accept_cloexec(int sockfd, struct sockaddr *addr, socklen_t *addrlen)
+ 
+ #ifdef HAVE_ACCEPT4
+ 	fd = accept4(sockfd, addr, addrlen, SOCK_CLOEXEC);
+-	if (fd >= 0)
++	if (fd >= 0) {
++		if (wl_os_set_nosigpipe(fd) < 0) {
++			close(fd);
++			return -1;
++		}
+ 		return fd;
++	}
+ 	if (errno != ENOSYS)
+ 		return -1;
+ #endif
+ 
+ 	fd = accept(sockfd, addr, addrlen);
+-	return set_cloexec_or_close(fd);
++	fd = set_cloexec_or_close(fd);
++	if (fd >= 0 && wl_os_set_nosigpipe(fd) < 0) {
++		close(fd);
++		return -1;
++	}
++	return fd;
+ }
+ 
+ /*
+diff --git a/src/wayland-os.h b/src/wayland-os.h
+index 068fd2f..43dbe0a 100644
+--- a/src/wayland-os.h
++++ b/src/wayland-os.h
+@@ -32,6 +32,9 @@
+ int
+ wl_os_socket_cloexec(int domain, int type, int protocol);
+ 
++int
++wl_os_set_nosigpipe(int fd);
++
+ int
+ wl_os_socket_peercred(int sockfd, uid_t *uid, gid_t *gid, pid_t *pid);
+ 
+diff --git a/src/wayland-server.c b/src/wayland-server.c
+index 72a1201..5b2b57b 100644
+--- a/src/wayland-server.c
++++ b/src/wayland-server.c
+@@ -576,6 +576,11 @@ wl_client_create(struct wl_display *display, int fd)
+ 		return NULL;
+ 
+ 	wl_priv_signal_init(&client->resource_created_signal);
++	if (wl_os_set_nosigpipe(fd) < 0) {
++		free(client);
++		return NULL;
++	}
++
+ 	client->display = display;
+ 	client->source = wl_event_loop_add_fd(display->loop, fd,
+ 					      WL_EVENT_READABLE,
+-- 
+2.54.0 (Apple Git-157)
+
