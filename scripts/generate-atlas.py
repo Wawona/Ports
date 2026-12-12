@@ -132,7 +132,7 @@ def gate_state(pid, gate, src):
             return "in_progress", True
         return "not_started", True
     if gate == "configures":
-        if status in ("compiled", "compile_failed", "installed_headers", "artifact_untracked", "configured"):
+        if status in ("compiled", "compile_failed", "installed_headers", "artifact_untracked", "configured", "partial"):
             return "passed", True
         if status == "configure_failed":
             return "failed", True
@@ -144,6 +144,8 @@ def gate_state(pid, gate, src):
             return "not_applicable", False
         if status == "artifact_untracked":
             return "stale", True
+        if status == "partial":
+            return "in_progress", True
         if status == "compiled":
             return "passed", True
         if status == "compile_failed":
@@ -163,9 +165,13 @@ def gate_state(pid, gate, src):
     if gate == "wayland_socket":
         if pid == "wayland" and runtime == "protocol":
             return "passed", True
+        if pid == "gtk" and runtime == "protocol":
+            return "passed", True
         return "unknown", True
     if gate == "xdg_shell":
         if pid == "wayland" and runtime == "protocol":
+            return "passed", True
+        if pid == "gtk" and runtime == "protocol":
             return "passed", True
         return "unknown", True
     if gate == "shm_present":
@@ -292,7 +298,7 @@ def main():
         "projects": len(projects),
         "audited": sum(1 for p in projects if p["maturity"] >= 1),
         "compiled": sum(1 for p in projects if p["build_status"] == "compiled"),
-        "configured": sum(1 for p in projects if p["build_status"] in ("compiled", "compile_failed", "configured", "installed_headers", "artifact_untracked")),
+        "configured": sum(1 for p in projects if p["build_status"] in ("compiled", "compile_failed", "configured", "installed_headers", "artifact_untracked", "partial")),
         "headers_installed": sum(1 for p in projects if p["build_status"] == "installed_headers"),
         "host_tools_verified": sum(1 for p in projects if p.get("role") == "host" and p["build_status"] == "compiled"),
         "reproducible_builds": 0,
@@ -319,10 +325,14 @@ def main():
         "schema_version": 1,
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "integration_revision": head,
-        "evidence_digest": "headless-shm-lifecycle-4f664d1b",
-        "deployment_revision": "not verified",
+        "evidence_digest": "evidence/r5-bison.json+evidence/r006-rootless-gtk.json",
+        "deployment_revision": "1e0030ff27c2f70473cf95fd719a5da231431727",
+        "deployment_note": "Last Pages success known when this file was generated. It is not this file's integration revision.",
         "build_profile": "wayland-shm",
-        "compositor_revision": "4f664d1b",
+        "compositor_observations": [
+            {"revision": "4f664d1b", "role": "headless SHM lifecycle", "window": "none", "evidence": "engineering round 006, historical"},
+            {"revision": "90df54a318907508635a816ec83aa4b328264826", "artifact": "42885cbb3490a2177903eb9e025262159697de60d9d9726f297d28c9ce0f06c7", "role": "rootless GTK window, AX resize, pointer miss, presentation miss", "evidence": "evidence/r006-rootless-gtk.json"},
+        ],
         "summary": summary,
         "categories": list(by_cat.values()),
         "projects": projects,
@@ -333,8 +343,8 @@ def main():
             {
                 "id": "gtk-gdesktopappinfo",
                 "project": "gtk",
-                "state": "confirmed",
-                "summary": "Class B. Installed GLib 2.89.4 sets glib_have_cocoa, so gio/meson.build installs gosxappinfo.h and omits gdesktopappinfo.h. GTK Wayland still includes the freedesktop header. No fake header was added.",
+                "state": "resolved",
+                "summary": "Historical Class B: GLib 2.89.4 Cocoa omitted gdesktopappinfo.h. Resolved in Ports 32b6efe, which builds GDesktopAppInfo beside Cocoa. The staged GTK client later linked.",
                 "downstream": ["gtk"],
             },
             {
@@ -348,14 +358,14 @@ def main():
                 "id": "graphical-presenter",
                 "project": "wawona",
                 "state": "confirmed",
-                "summary": "Headless protocol lifecycle passed on Wawona 4f664d1b: SHM copy, two frame callbacks, two releases, client exit 0. A later rootless session showed one AX window. wp_presentation feedback was not terminated, and posted mouse events did not become wl_pointer. shm-not-registered is closed for the headless revision. GTK is not production-ready.",
+                "summary": "Two compositor revisions. 4f664d1b: headless SHM copy, two frame callbacks, two releases, client exit 0, no NSWindow. 90df54a3 (executable 42885cbb): one AX window, shm submission, no wp_presentation terminal event, no wl_pointer. Do not treat the window as evidence for 4f664d1b. GTK is not production-ready.",
                 "downstream": ["gtk", "qtwayland"],
             },
             {
                 "id": "qt-not-installed",
                 "project": "qtbase",
                 "state": "confirmed",
-                "summary": "QtCore.framework linked at /private/tmp/qtbase-r6 (7.1 MB, arm64). It is not installed under prefix/qt. No Qt application has been run.",
+                "summary": "Partial compile of Qt Base 401669f8: QtCore.framework linked at /private/tmp/qtbase-r6. The project is not fully compiled and is not installed. No Qt application has been run.",
                 "downstream": ["qtwayland", "qtdeclarative"],
             },
         ],
@@ -365,12 +375,34 @@ def main():
             {"id": "003", "summary": "GLib 2.89.4 and FreeType 2.13.3 compiled. GTK configure advanced to pangoft2."},
             {"id": "004", "summary": "PangoFT2 1.59.0, Cairo 1.18.4, and Wayland 1.24.0 compiled. GTK configure stopped on xkbcommon. Wayland 1.23 protocol evidence is stale."},
             {"id": "005", "summary": "Bison 3.8.2 and libxkbcommon 1.8.1 compiled. GTK Wayland-only configure succeeded and compile failed on epoxy/egl.h. xorgproto 2024.1 installed. QtBase configure succeeded and was not compiled. No graphical window. Wayland 1.24 patch is tracked and not rebuilt."},
-            {"id": "006", "summary": "Headless SHM lifecycle passed. Later, /tmp/gtk-shm-hello submitted shared-memory buffers and an AX window was visible (348x241). Three sustained AX resizes increased frame callbacks. That is not mouse resize. presented events stayed 0. A relocated app process did not map libexact_modules, so its compositor did not start. Decoration mode was not verified. GTK is not production-ready."},
+            {"id": "006", "summary": "4f664d1b: headless SHM lifecycle, no window. Later and separately, 90df54a3 executable 42885cbb: /tmp/gtk-shm-hello submitted wl_shm and one AX window was visible (348x241). Three AX resizes are not mouse resizes. presented stayed 0. Clean-env dlopen failed on the Nix install name of Wawona libxkbcommon 1.13.2, which is not Ports libxkbcommon 1.8.1. Decoration unverified. GTK is not production-ready."},
         ],
+        "current_deltas": {
+            "newly_passed": "GTK shm submission and one AX window on Wawona 90df54a3 (executable 42885cbb). Not on 4f664d1b.",
+            "newly_failed": "wl_pointer on 90df54a3. Clean-env dlopen of libwawona: missing /nix/store/.../libxkbcommon.0.dylib (Wawona 1.13.2 install name). Ports libxkbcommon remains 1.8.1.",
+            "newly_stale": "Prefix Wayland 1.24 dylibs are still the older untracked build.",
+            "resolved_blockers": "shm-not-registered on 4f664d1b. gtk-gdesktopappinfo in Ports 32b6efe.",
+            "open_blockers": "Presentation feedback and pointer on 90df54a3. Wayland prefix repro. Qt Base partial (401669f8), not a full compile.",
+        },
+        "gate_audit": gate_audit(projects),
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(doc, indent=2) + "\n")
     print(f"wrote {OUT} projects={len(projects)} completion={summary['completion']}")
+
+
+def gate_audit(projects):
+    """Report window-system gates that still apply outside toolkits. Does not change weights."""
+    window = {"wayland_socket", "xdg_shell", "shm_present", "wayland_input", "graphical_verified", "x11_window"}
+    rows = []
+    for p in projects:
+        hit = [g["id"] for g in p["gates"] if g["applicable"] and g["id"] in window]
+        if not hit:
+            continue
+        if p.get("role") == "host" or p.get("category") in ("N", "A"):
+            rows.append({"id": p["id"], "category": p.get("category"), "role": p.get("role"), "gates": hit,
+                         "note": "Applicable window-system gates on a host tool or general library. Weights were not changed."})
+    return rows
 
 
 def evidence_for(pid, src):
@@ -392,33 +424,60 @@ def evidence_for(pid, src):
             "revision": "1.23.1",
             "host": "arm64",
             "sdk": "MacOSX27.2",
-            "note": "registry, configure, ack, shm commit. Presentation failed.",
+            "note": "Wayland 1.23.1 client. registry, configure, ack, shm commit. Not the 90df54a3 rootless session.",
+        }]
+    if pid in ("xkbcommon", "libxkbcommon"):
+        return [{
+            "capability": "compiles_arm64",
+            "result": "passed",
+            "revision": "1.8.1",
+            "host": "arm64",
+            "sdk": "MacOSX27.2",
+            "note": "Ports libxkbcommon 1.8.1. Distinct from Wawona libxkbcommon 1.13.2, whose install name is a missing Nix store path.",
         }]
     if pid == "gtk" and src.get("build_status") == "compiled":
+        session = "90df54a318907508635a816ec83aa4b328264826"
+        artifact = "42885cbb3490a2177903eb9e025262159697de60d9d9726f297d28c9ce0f06c7"
         return [
+            {
+                "capability": "wayland_socket",
+                "result": "passed",
+                "revision": src.get("revision", ""),
+                "compositor_revision": session,
+                "artifact": artifact,
+                "host": "arm64",
+                "sdk": "MacOSX27.2",
+                "note": "Client /tmp/gtk-shm-hello used a live Wayland socket. Not compositor 4f664d1b.",
+            },
             {
                 "capability": "shm_present",
                 "result": "passed",
                 "revision": src.get("revision", ""),
+                "compositor_revision": session,
+                "artifact": artifact,
                 "host": "arm64",
                 "sdk": "MacOSX27.2",
-                "note": "Client /tmp/gtk-shm-hello attached wl_shm buffers. Not a prefix install.",
+                "note": "wl_shm buffers attached. Not a prefix install. Not compositor 4f664d1b.",
             },
             {
                 "capability": "wayland_input",
                 "result": "failed",
                 "revision": src.get("revision", ""),
+                "compositor_revision": session,
+                "artifact": artifact,
                 "host": "arm64",
                 "sdk": "MacOSX27.2",
-                "note": "A posted mouse drag produced no wl_pointer event. AX resize is a separate observation.",
+                "note": "Posted mouse drag produced no wl_pointer. AX resize is separate and is not mouse resize.",
             },
             {
                 "capability": "graphical_verified",
                 "result": "unknown",
                 "revision": src.get("revision", ""),
+                "compositor_revision": session,
+                "artifact": artifact,
                 "host": "arm64",
                 "sdk": "MacOSX27.2",
-                "note": "One AX window was visible. wp_presentation was not terminated. Pixels were not read back. Not production-ready.",
+                "note": "One AX window on 90df54a3. wp_presentation was not terminated. Pixels were not read back.",
             },
         ]
     return []

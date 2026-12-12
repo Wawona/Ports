@@ -2,15 +2,30 @@
   "project_id": "gtk",
   "round": "006",
   "client": "/tmp/gtk-shm-hello",
+  "gtk_source_revision": "98775b29819c967307feb346c32369ee69d0783b",
+  "sessions": [
+    {
+      "id": "headless-shm",
+      "compositor_revision": "4f664d1b",
+      "result": "passed",
+      "note": "Historical. SHM copy, two frame callbacks, two releases, client exit 0. No NSWindow. Not the rootless session."
+    },
+    {
+      "id": "rootless-gtk",
+      "compositor_revision": "90df54a318907508635a816ec83aa4b328264826",
+      "artifact": "42885cbb3490a2177903eb9e025262159697de60d9d9726f297d28c9ce0f06c7",
+      "modules": "91fb2bc232e7ec739281c73540dd79cf2e6a9129e9659c5a54c0df4cdb5ae9e5"
+    }
+  ],
   "observations": [
-    {"capability": "wayland_client_compiled", "result": "passed", "note": "Native Darwin GTK Wayland client process ran."},
-    {"capability": "wayland_only", "result": "passed", "note": "GDK_BACKEND=wayland. X11 was not the session."},
-    {"capability": "shm_present", "result": "passed", "note": "Shared-memory buffers were attached and released. This is buffer submission, not wp_presentation.presented."},
-    {"capability": "rootless_window_visible", "result": "passed", "note": "Accessibility reported one window, 348 by 241, focused. Not a pixel proof."},
-    {"capability": "ax_resize", "result": "passed", "note": "Three sustained AX size changes increased frame callbacks. This is not mouse-driven resize."},
-    {"capability": "wp_presentation", "result": "failed", "note": "Feedback objects were created. No presented event and no feedback discarded event were observed. Metal handler invocation is not presentation."},
-    {"capability": "pointer", "result": "failed", "note": "A posted mouse drag did not produce wl_pointer. The forwarding break was not isolated."},
-    {"capability": "decoration", "result": "unknown", "note": "zxdg_decoration_manager_v1 was advertised. The client did not set a mode in the trace."},
-    {"capability": "packaging", "result": "failed", "note": "A relocated app process stayed alive and did not map libexact_modules. The checkout host maps libwawona from a cargo build directory. A sandbox_extension warning was printed first and was not shown to be the cause."}
+    {"capability": "wayland_client_compiled", "result": "passed", "compositor_revision": "90df54a318907508635a816ec83aa4b328264826", "note": "Native Darwin GTK Wayland client process ran."},
+    {"capability": "wayland_only", "result": "passed", "compositor_revision": "90df54a318907508635a816ec83aa4b328264826", "note": "GDK_BACKEND=wayland. X11 was not the session."},
+    {"capability": "shm_present", "result": "passed", "compositor_revision": "90df54a318907508635a816ec83aa4b328264826", "note": "Shared-memory buffers were attached and released. This is buffer submission, not wp_presentation.presented. Not 4f664d1b."},
+    {"capability": "rootless_window_visible", "result": "passed", "compositor_revision": "90df54a318907508635a816ec83aa4b328264826", "artifact": "42885cbb3490a2177903eb9e025262159697de60d9d9726f297d28c9ce0f06c7", "note": "Accessibility reported one window, 348 by 241, focused. Not a pixel proof."},
+    {"capability": "ax_resize", "result": "passed", "compositor_revision": "90df54a318907508635a816ec83aa4b328264826", "note": "Three sustained AX size changes increased frame callbacks. This is not mouse-driven resize."},
+    {"capability": "wp_presentation", "result": "failed", "compositor_revision": "90df54a318907508635a816ec83aa4b328264826", "note": "Feedback objects were created. No presented event and no feedback discarded event were observed. Metal handler invocation is not presentation."},
+    {"capability": "pointer", "result": "failed", "compositor_revision": "90df54a318907508635a816ec83aa4b328264826", "note": "A posted mouse drag produced no wl_pointer. The forwarding break was not isolated."},
+    {"capability": "decoration", "result": "unknown", "compositor_revision": "90df54a318907508635a816ec83aa4b328264826", "note": "zxdg_decoration_manager_v1 was advertised. The client did not set a mode in the trace."},
+    {"capability": "packaging", "result": "failed", "compositor_revision": "90df54a318907508635a816ec83aa4b328264826", "artifact": "42885cbb3490a2177903eb9e025262159697de60d9d9726f297d28c9ce0f06c7", "note": "Clean environment: dlopen of libexact_modules failed because libwawona references /nix/store/0xvphnd6gyd3w9w0drd61gljm6camqv0-libxkbcommon-1.13.2/lib/libxkbcommon.0.dylib. That is Wawona 1.13.2, not Ports libxkbcommon 1.8.1. The sandbox_extension line was printed and was not the dlerror."}
   ]
 }
