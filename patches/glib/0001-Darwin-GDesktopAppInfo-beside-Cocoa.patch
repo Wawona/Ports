@@ -1,0 +1,99 @@
+diff --git a/gio/gdesktopappinfo.c b/gio/gdesktopappinfo.c
+index 0000000..1111111 100644
+--- a/gio/gdesktopappinfo.c
++++ b/gio/gdesktopappinfo.c
+@@ -60,6 +60,32 @@
+ 
+ #ifdef G_OS_UNIX
+ #include "gdocumentportal.h"
++#endif
++
++#ifdef GIO_COCOA_OWNS_APPINFO
++/* Cocoa keeps g_content_type_*_impl. Desktop files still unalias MIME types
++ * through the same xdgmime database as the FreeDesktop backend. The lookup
++ * reads $XDG_DATA_HOME/mime/aliases and $XDG_DATA_DIRS. An unknown type is
++ * returned unchanged. This is not an identity stub. */
++#define XDG_PREFIX _gio_xdg
++#include "xdgmime/xdgmime.h"
++
++G_LOCK_DEFINE_STATIC (gio_desktop_xdgmime);
++
++__attribute__((visibility("default")))
++gchar *
++_g_unix_content_type_unalias (const gchar *type)
++{
++  gchar *res;
++
++  G_LOCK (gio_desktop_xdgmime);
++  g_begin_ignore_leaks ();
++  res = g_strdup (xdg_mime_unalias_mime_type (type));
++  g_end_ignore_leaks ();
++  G_UNLOCK (gio_desktop_xdgmime);
++
++  return res;
++}
+ #endif
+ 
+ /**
+@@ -4466,6 +4492,7 @@
+ 
+ /* Create for commandline {{{2 */
+ 
++#ifndef GIO_COCOA_OWNS_APPINFO
+ GAppInfo *
+ g_app_info_create_from_commandline_impl (const char           *commandline,
+                                          const char           *application_name,
+@@ -4509,6 +4536,7 @@
+ 
+   return G_APP_INFO (info);
+ }
++#endif /* !GIO_COCOA_OWNS_APPINFO */
+ 
+ /* GAppInfo interface init */
+ 
+@@ -4542,6 +4570,7 @@
+   iface->get_supported_types = g_desktop_app_info_get_supported_types;
+ }
+ 
++#ifndef GIO_COCOA_OWNS_APPINFO
+ /* Recommended applications {{{2 */
+ 
+ /* Converts content_type into a list of itself with all of its parent
+@@ -4987,6 +5016,7 @@
+ 
+   return infos;
+ }
++#endif /* !GIO_COCOA_OWNS_APPINFO */
+ 
+ /* GDesktopAppInfoLookup interface {{{2 */
+ 
+diff --git a/gio/meson.build b/gio/meson.build
+index 0000000..2222222 100644
+--- a/gio/meson.build
++++ b/gio/meson.build
+@@ -412,11 +412,25 @@
+     contenttype_sources += files('gcontenttype-osx.m')
+     unix_sources += files('glocalfile-osx.m')
+     unix_sources += files('gosxappinfo.m')
++    # Cocoa owns g_app_info_*_impl. GDesktopAppInfo still has to exist so
++    # Wayland GTK can include the real header. The impl symbols stay out.
++    unix_sources += files('gdesktopappinfo.c')
++    gio_unix_include_headers += files('gdesktopappinfo.h')
++    gio_c_args += ['-DGIO_COCOA_OWNS_APPINFO']
+     framework_dep = dependency('appleframeworks', modules : ['Foundation', 'CoreFoundation', 'AppKit'])
+     platform_deps += [framework_dep]
+     unix_sources += files('gcocoanotificationbackend.m')
+     unix_sources += files('gosxnetworkmonitor.c')
+     application_headers += files('gosxappinfo.h')
++    if process_spawn_allowed
++      have_gio_launch_desktop = true
++      gio_launch_desktop = executable('gio-launch-desktop', 'gio-launch-desktop.c',
++        include_directories : glibinc,
++        install : true,
++        install_dir : multiarch_libexecdir,
++        install_tag : 'bin',
++        c_args : gio_c_args)
++    endif
+   else
+     contenttype_sources += files('gcontenttype-fdo.c')
+     unix_sources += files('gdesktopappinfo.c')
