@@ -45,6 +45,7 @@ NOT_A_WINDOW_SYSTEM = {
     "zlib", "pcre2", "libffi", "freetype", "pixman", "harfbuzz", "fontconfig",
     "libpng", "libjpeg", "libtiff", "fribidi", "expat", "graphene", "epoxy",
     "cairo", "pango", "gdk-pixbuf", "wayland-protocols", "xkbcommon",
+    "libxkbcommon-1.13.2", "xkeyboard-config",
     "bison", "xorgproto", "sassc", "glib", "libxau", "epoll-shim",
 }
 
@@ -146,6 +147,8 @@ def gate_state(pid, gate, src):
             return "stale", True
         if status == "partial":
             return "in_progress", True
+        if pid == "xkeyboard-config":
+            return "not_applicable", False
         if status == "compiled":
             return "passed", True
         if status == "compile_failed":
@@ -378,8 +381,8 @@ def main():
             {"id": "006", "summary": "4f664d1b: headless SHM lifecycle, no window. Later and separately, 90df54a3 executable 42885cbb: /tmp/gtk-shm-hello submitted wl_shm and one AX window was visible (348x241). Three AX resizes are not mouse resizes. presented stayed 0. Clean-env dlopen failed on the Nix install name of Wawona libxkbcommon 1.13.2, which is not Ports libxkbcommon 1.8.1. Decoration unverified. GTK is not production-ready."},
         ],
         "current_deltas": {
-            "newly_passed": "GTK shm submission and one AX window on Wawona 90df54a3 (executable 42885cbb). Not on 4f664d1b.",
-            "newly_failed": "wl_pointer on 90df54a3. Clean-env dlopen of libwawona: missing /nix/store/.../libxkbcommon.0.dylib (Wawona 1.13.2 install name). Ports libxkbcommon remains 1.8.1.",
+            "newly_passed": "GTK shm submission and one AX window on Wawona 90df54a3 (executable 42885cbb). Not on 4f664d1b. Separate Ports prefix built libxkbcommon 1.13.2 and xkeyboard-config 2.48. That prefix is not the Wawona slice.",
+            "newly_failed": "wl_pointer on 90df54a3. Wawona still links the historical Nix libxkbcommon 1.13.2 slice. Ports 1.8.1 evidence is unchanged.",
             "newly_stale": "Prefix Wayland 1.24 dylibs are still the older untracked build.",
             "resolved_blockers": "shm-not-registered on 4f664d1b. gtk-gdesktopappinfo in Ports 32b6efe.",
             "open_blockers": "Presentation feedback and pointer on 90df54a3. Wayland prefix repro. Qt Base partial (401669f8), not a full compile.",
@@ -433,7 +436,25 @@ def evidence_for(pid, src):
             "revision": "1.8.1",
             "host": "arm64",
             "sdk": "MacOSX27.2",
-            "note": "Ports libxkbcommon 1.8.1. Distinct from Wawona libxkbcommon 1.13.2, whose install name is a missing Nix store path.",
+            "note": "Ports libxkbcommon 1.8.1. Distinct from Wawona libxkbcommon 1.13.2, whose install name is a missing Nix store path. The 1.8.1 result does not apply to 1.13.2.",
+        }]
+    if pid == "libxkbcommon-1.13.2":
+        return [{
+            "capability": "compiles_arm64",
+            "result": "passed",
+            "revision": "1.13.2",
+            "host": "arm64",
+            "sdk": "MacOSX27.2",
+            "note": "Prefix /tmp/ports-xkb-1.13.2. arm64 Mach-O. install name that prefix. closure libSystem.B.dylib. diag loaded that dylib. layouts us de fr. Invalid rules failed. Not the 1.8.1 build and not the Wawona slice.",
+        }]
+    if pid == "xkeyboard-config":
+        return [{
+            "capability": "source_pinned",
+            "result": "passed",
+            "revision": "2.48",
+            "host": "arm64",
+            "sdk": "MacOSX27.2",
+            "note": "Installed under /tmp/ports-xkb-1.13.2/share/X11/xkb. Consumed by the 1.13.2 diagnostic. Data files, not a Mach-O.",
         }]
     if pid == "gtk" and src.get("build_status") == "compiled":
         session = "90df54a318907508635a816ec83aa4b328264826"

@@ -84,6 +84,14 @@ def main():
     qt = next(p for p in doc["projects"] if p["id"] == "qtbase")
     if qt["build_status"] == "compiled":
         raise SystemExit("qtbase marked fully compiled")
+    built = next(p for p in doc["projects"] if p["id"] == "libxkbcommon-1.13.2")
+    if built.get("revision") != "1.13.2":
+        raise SystemExit("1.13.2 row missing")
+    if not any("Not the 1.8.1 build" in (e.get("note") or "") for e in built["evidence"]):
+        raise SystemExit("1.13.2 evidence claims the 1.8.1 result")
+    xkc = next(p for p in doc["projects"] if p["id"] == "xkeyboard-config")
+    if xkc.get("revision") != "2.48":
+        raise SystemExit("xkeyboard-config revision")
     xkb = next(p for p in doc["projects"] if p["id"] == "libxkbcommon")
     if not any("1.8.1" in (e.get("note") or "") and "1.13.2" in (e.get("note") or "") for e in xkb["evidence"]):
         raise SystemExit("libxkbcommon evidence does not separate Ports 1.8.1 from Wawona 1.13.2")

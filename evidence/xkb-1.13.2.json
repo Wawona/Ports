@@ -1,0 +1,33 @@
+{
+  "libxkbcommon": {
+    "revision": "1.13.2",
+    "archive_sha256": "acc4d5f7c3cbba5f9f8d08d8bdbeede84ecede46792f47929aa9321873385528",
+    "prefix": "/tmp/ports-xkb-1.13.2",
+    "library": "/tmp/ports-xkb-1.13.2/lib/libxkbcommon.0.dylib",
+    "arch": "arm64",
+    "install_name": "/tmp/ports-xkb-1.13.2/lib/libxkbcommon.0.dylib",
+    "closure": ["/usr/lib/libSystem.B.dylib"],
+    "include_path": "/tmp/ports-xkb-1.13.2/share/X11/xkb",
+    "compiler": "Apple clang 21.0.0 (clang-2100.4.1.1)",
+    "sdk": "MacOSX27.2.sdk",
+    "first_build_sha256": "5e39c80e5a61b7bd7bea82d26cc370711e6d75f107c94ebabcda7531376b8d5c",
+    "rebuild_sha256": "be38c3789a4159707de2981c347a4220d62c27404c2a8f494d88460629c2ba73",
+    "bit_identical": false
+  },
+  "xkeyboard_config": {
+    "revision": "2.48",
+    "archive_sha256": "b77041324f0109f77161ee43743fe04baa485866af8460d31e476ad3f7648fd5",
+    "database": "/tmp/ports-xkb-1.13.2/share/X11/xkb"
+  },
+  "tools": {
+    "python": "3.12.8 built from source with /usr/bin/clang, sha256 5978435c479a376648cb02854df3b892ace9ed7d32b1fead652712bee9d03a45",
+    "bison": "3.8.2 sha256 9bba0214ccf7f1079c5d59210045227bcf619519840ebfa80cd3849cff5a5bf2",
+    "meson": "1.7.2 sha256 4d40d63aa748a9c139cc41ab9bffe43edd113c5639d78bde81544ca955aea890",
+    "ninja": "1.12.1 mac sha256 89a287444b5b3e98f88a945afa50ce937b8ffd1dcc59c555ad9b1baf855298c9"
+  },
+  "diagnostic": {
+    "loaded": "/private/tmp/ports-xkb-1.13.2/lib/libxkbcommon.0.dylib",
+    "layouts": ["us", "de", "fr"],
+    "invalid_rules": "keymap failed us, exit 0"
+  }
+}

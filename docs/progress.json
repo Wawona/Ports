@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-12T15:56:42Z",
-  "integration_revision": "1e0030ff27c2f70473cf95fd719a5da231431727",
+  "generated_at": "2026-12-12T17:32:54Z",
+  "integration_revision": "0da392cc55fe9094016a6e085abb75f8249dfa4c",
   "evidence_digest": "evidence/r5-bison.json+evidence/r006-rootless-gtk.json",
   "deployment_revision": "1e0030ff27c2f70473cf95fd719a5da231431727",
   "deployment_note": "Last Pages success known when this file was generated. It is not this file's integration revision.",
@@ -21,10 +21,10 @@
     }
   ],
   "summary": {
-    "projects": 246,
-    "audited": 29,
-    "compiled": 24,
-    "configured": 27,
+    "projects": 247,
+    "audited": 31,
+    "compiled": 26,
+    "configured": 29,
     "headers_installed": 1,
     "host_tools_verified": 1,
     "reproducible_builds": 0,
@@ -32,9 +32,9 @@
     "wayland_backend_compiled": 1,
     "graphically_verified": 0,
     "blocked": 2,
-    "completion_weight_done": 249,
-    "completion_weight_applicable": 10435,
-    "completion": 0.0239,
+    "completion_weight_done": 264,
+    "completion_weight_applicable": 10415,
+    "completion": 0.0253,
     "note": "Aggregate completion is summed applicable gate weight. Catalog growth increases the denominator."
   },
   "categories": [
@@ -52,7 +52,7 @@
     },
     {
       "id": "A",
-      "projects": 10
+      "projects": 11
     },
     {
       "id": "G",
@@ -5120,34 +5120,36 @@
           "revision": "1.8.1",
           "host": "arm64",
           "sdk": "MacOSX27.2",
-          "note": "Ports libxkbcommon 1.8.1. Distinct from Wawona libxkbcommon 1.13.2, whose install name is a missing Nix store path."
+          "note": "Ports libxkbcommon 1.8.1. Distinct from Wawona libxkbcommon 1.13.2, whose install name is a missing Nix store path. The 1.8.1 result does not apply to 1.13.2."
         }
       ]
     },
     {
-      "id": "xkeyboard-config",
-      "name": "xkeyboard-config",
+      "id": "libxkbcommon-1.13.2",
+      "name": "libxkbcommon 1.13.2",
       "category": "A",
       "family": "input",
-      "upstream": "https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config",
-      "language": "data",
+      "upstream": "https://github.com/xkbcommon/libxkbcommon",
+      "language": "c",
       "fork": null,
       "patches": null,
-      "role": null,
-      "revision": null,
-      "build_status": "not_started",
-      "runtime_status": "unknown",
-      "depends": [],
-      "maturity": 0,
-      "completion": 0.0,
-      "completed_weight": 0,
-      "applicable_weight": 45,
+      "role": "target",
+      "revision": "1.13.2",
+      "build_status": "compiled",
+      "runtime_status": "smoke",
+      "depends": [
+        "xkeyboard-config"
+      ],
+      "maturity": 4,
+      "completion": 0.6667,
+      "completed_weight": 10,
+      "applicable_weight": 15,
       "gates": [
         {
           "id": "source_pinned",
           "group": "source",
           "weight": 1,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -5155,7 +5157,7 @@
           "id": "darwin_audited",
           "group": "source",
           "weight": 1,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -5171,7 +5173,7 @@
           "id": "configures",
           "group": "build",
           "weight": 2,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -5179,7 +5181,7 @@
           "id": "compiles_arm64",
           "group": "build",
           "weight": 3,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -5187,7 +5189,7 @@
           "id": "mach_o",
           "group": "build",
           "weight": 2,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         },
@@ -5211,116 +5213,332 @@
           "id": "wayland_compiles",
           "group": "wayland",
           "weight": 2,
-          "state": "unknown",
-          "applicable": true,
-          "na_reason": null
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
         },
         {
           "id": "wayland_default",
           "group": "wayland",
           "weight": 2,
-          "state": "unknown",
-          "applicable": true,
-          "na_reason": null
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
         },
         {
           "id": "wayland_socket",
           "group": "wayland",
           "weight": 2,
-          "state": "unknown",
-          "applicable": true,
-          "na_reason": null
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
         },
         {
           "id": "xdg_shell",
           "group": "wayland",
           "weight": 2,
-          "state": "unknown",
-          "applicable": true,
-          "na_reason": null
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
         },
         {
           "id": "shm_present",
           "group": "wayland",
           "weight": 3,
-          "state": "unknown",
-          "applicable": true,
-          "na_reason": null
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
         },
         {
           "id": "wayland_input",
           "group": "wayland",
           "weight": 2,
-          "state": "unknown",
-          "applicable": true,
-          "na_reason": null
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
         },
         {
           "id": "x11_compiles",
           "group": "x11",
           "weight": 2,
-          "state": "unknown",
-          "applicable": true,
-          "na_reason": null
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
         },
         {
           "id": "x11_window",
           "group": "x11",
           "weight": 3,
-          "state": "unknown",
-          "applicable": true,
-          "na_reason": null
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
         },
         {
           "id": "cocoa_optional",
           "group": "quartz",
           "weight": 2,
-          "state": "unknown",
-          "applicable": true,
-          "na_reason": null
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
         },
         {
           "id": "wayland_only_config",
           "group": "quartz",
           "weight": 2,
-          "state": "unknown",
-          "applicable": true,
-          "na_reason": null
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
         },
         {
           "id": "wayland_only_run",
           "group": "quartz",
           "weight": 3,
-          "state": "unknown",
-          "applicable": true,
-          "na_reason": null
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
         },
         {
           "id": "no_cocoa_fallback",
           "group": "quartz",
           "weight": 2,
-          "state": "unknown",
-          "applicable": true,
-          "na_reason": null
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
         },
         {
           "id": "graphical_verified",
           "group": "quality",
           "weight": 3,
-          "state": "unknown",
-          "applicable": true,
-          "na_reason": null
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
         },
         {
           "id": "tests_automated",
           "group": "quality",
           "weight": 1,
-          "state": "not_started",
+          "state": "passed",
           "applicable": true,
           "na_reason": null
         }
       ],
-      "evidence": []
+      "evidence": [
+        {
+          "capability": "compiles_arm64",
+          "result": "passed",
+          "revision": "1.13.2",
+          "host": "arm64",
+          "sdk": "MacOSX27.2",
+          "note": "Prefix /tmp/ports-xkb-1.13.2. arm64 Mach-O. install name that prefix. closure libSystem.B.dylib. diag loaded that dylib. layouts us de fr. Invalid rules failed. Not the 1.8.1 build and not the Wawona slice."
+        }
+      ]
+    },
+    {
+      "id": "xkeyboard-config",
+      "name": "xkeyboard-config",
+      "category": "A",
+      "family": "input",
+      "upstream": "https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config",
+      "language": "data",
+      "fork": null,
+      "patches": null,
+      "role": "target",
+      "revision": "2.48",
+      "build_status": "compiled",
+      "runtime_status": "smoke",
+      "depends": [],
+      "maturity": 3,
+      "completion": 0.5,
+      "completed_weight": 5,
+      "applicable_weight": 10,
+      "gates": [
+        {
+          "id": "source_pinned",
+          "group": "source",
+          "weight": 1,
+          "state": "passed",
+          "applicable": true,
+          "na_reason": null
+        },
+        {
+          "id": "darwin_audited",
+          "group": "source",
+          "weight": 1,
+          "state": "passed",
+          "applicable": true,
+          "na_reason": null
+        },
+        {
+          "id": "patches_reviewed",
+          "group": "source",
+          "weight": 1,
+          "state": "not_started",
+          "applicable": true,
+          "na_reason": null
+        },
+        {
+          "id": "configures",
+          "group": "build",
+          "weight": 2,
+          "state": "passed",
+          "applicable": true,
+          "na_reason": null
+        },
+        {
+          "id": "compiles_arm64",
+          "group": "build",
+          "weight": 3,
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
+        },
+        {
+          "id": "mach_o",
+          "group": "build",
+          "weight": 2,
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
+        },
+        {
+          "id": "closure_verified",
+          "group": "build",
+          "weight": 2,
+          "state": "not_started",
+          "applicable": true,
+          "na_reason": null
+        },
+        {
+          "id": "clean_rebuild",
+          "group": "build",
+          "weight": 2,
+          "state": "not_started",
+          "applicable": true,
+          "na_reason": null
+        },
+        {
+          "id": "wayland_compiles",
+          "group": "wayland",
+          "weight": 2,
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
+        },
+        {
+          "id": "wayland_default",
+          "group": "wayland",
+          "weight": 2,
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
+        },
+        {
+          "id": "wayland_socket",
+          "group": "wayland",
+          "weight": 2,
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
+        },
+        {
+          "id": "xdg_shell",
+          "group": "wayland",
+          "weight": 2,
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
+        },
+        {
+          "id": "shm_present",
+          "group": "wayland",
+          "weight": 3,
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
+        },
+        {
+          "id": "wayland_input",
+          "group": "wayland",
+          "weight": 2,
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
+        },
+        {
+          "id": "x11_compiles",
+          "group": "x11",
+          "weight": 2,
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
+        },
+        {
+          "id": "x11_window",
+          "group": "x11",
+          "weight": 3,
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
+        },
+        {
+          "id": "cocoa_optional",
+          "group": "quartz",
+          "weight": 2,
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
+        },
+        {
+          "id": "wayland_only_config",
+          "group": "quartz",
+          "weight": 2,
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
+        },
+        {
+          "id": "wayland_only_run",
+          "group": "quartz",
+          "weight": 3,
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
+        },
+        {
+          "id": "no_cocoa_fallback",
+          "group": "quartz",
+          "weight": 2,
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
+        },
+        {
+          "id": "graphical_verified",
+          "group": "quality",
+          "weight": 3,
+          "state": "not_applicable",
+          "applicable": false,
+          "na_reason": "not a window-system backend"
+        },
+        {
+          "id": "tests_automated",
+          "group": "quality",
+          "weight": 1,
+          "state": "passed",
+          "applicable": true,
+          "na_reason": null
+        }
+      ],
+      "evidence": [
+        {
+          "capability": "source_pinned",
+          "result": "passed",
+          "revision": "2.48",
+          "host": "arm64",
+          "sdk": "MacOSX27.2",
+          "note": "Installed under /tmp/ports-xkb-1.13.2/share/X11/xkb. Consumed by the 1.13.2 diagnostic. Data files, not a Mach-O."
+        }
+      ]
     },
     {
       "id": "wayland-egl",
@@ -49064,6 +49282,10 @@
       "to": "wayland"
     },
     {
+      "from": "libxkbcommon-1.13.2",
+      "to": "xkeyboard-config"
+    },
+    {
       "from": "gtk",
       "to": "glib"
     },
@@ -49216,8 +49438,8 @@
     }
   ],
   "current_deltas": {
-    "newly_passed": "GTK shm submission and one AX window on Wawona 90df54a3 (executable 42885cbb). Not on 4f664d1b.",
-    "newly_failed": "wl_pointer on 90df54a3. Clean-env dlopen of libwawona: missing /nix/store/.../libxkbcommon.0.dylib (Wawona 1.13.2 install name). Ports libxkbcommon remains 1.8.1.",
+    "newly_passed": "GTK shm submission and one AX window on Wawona 90df54a3 (executable 42885cbb). Not on 4f664d1b. Separate Ports prefix built libxkbcommon 1.13.2 and xkeyboard-config 2.48. That prefix is not the Wawona slice.",
+    "newly_failed": "wl_pointer on 90df54a3. Wawona still links the historical Nix libxkbcommon 1.13.2 slice. Ports 1.8.1 evidence is unchanged.",
     "newly_stale": "Prefix Wayland 1.24 dylibs are still the older untracked build.",
     "resolved_blockers": "shm-not-registered on 4f664d1b. gtk-gdesktopappinfo in Ports 32b6efe.",
     "open_blockers": "Presentation feedback and pointer on 90df54a3. Wayland prefix repro. Qt Base partial (401669f8), not a full compile."
@@ -49297,20 +49519,6 @@
       "id": "libxkbcommon",
       "category": "A",
       "role": "target",
-      "gates": [
-        "wayland_socket",
-        "xdg_shell",
-        "shm_present",
-        "wayland_input",
-        "x11_window",
-        "graphical_verified"
-      ],
-      "note": "Applicable window-system gates on a host tool or general library. Weights were not changed."
-    },
-    {
-      "id": "xkeyboard-config",
-      "category": "A",
-      "role": null,
       "gates": [
         "wayland_socket",
         "xdg_shell",

@@ -24,6 +24,7 @@ wayland-utils	wayland-utils	A	wayland	https://gitlab.freedesktop.org/wayland/way
 wayland-scanner	wayland-scanner	A	wayland	https://gitlab.freedesktop.org/wayland/wayland	c
 libdecor	libdecor	A	wayland	https://gitlab.freedesktop.org/libdecor/libdecor	c
 libxkbcommon	libxkbcommon	A	input	https://github.com/xkbcommon/libxkbcommon	c
+libxkbcommon-1.13.2	libxkbcommon 1.13.2	A	input	https://github.com/xkbcommon/libxkbcommon	c
 xkeyboard-config	xkeyboard-config	A	input	https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config	data
 wayland-egl	wayland-egl	A	wayland	https://gitlab.freedesktop.org/wayland/wayland	c
 sctk	Smithay Client Toolkit	A	wayland	https://github.com/Smithay/client-toolkit	rust
