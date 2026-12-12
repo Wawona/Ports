@@ -47,43 +47,27 @@ cmd_info() {
 # Depth-first deps. Cycle -> exit 2.
 cmd_graph() {
 	require "$1"
-	seen=" "
-	walk() {
-		case "$seen" in *" $1 "*) die "cycle at $1" ;; esac
-		seen="$seen$1 "
-		deps=$(field "$1" depends)
-		for d in $deps; do
-			walk_id=$d
-			# recurse via function arg
-			set -- "$d"
-			walk
-			set -- "$walk_id"
-		done
-		echo "$1"
-	}
-	# The nested set is messy. Use a stack file instead.
-	: > "$ROOT/cache/.graph.tmp" 2>/dev/null || mkdir -p "$ROOT/cache"
-	: > "$ROOT/cache/.graph.tmp"
-	graph_walk() {
-		id=$1
-		if grep -qx "$id" "$ROOT/cache/.graph.stack" 2>/dev/null; then
-			die "cycle at $id"
-		fi
-		if grep -qx "$id" "$ROOT/cache/.graph.done" 2>/dev/null; then
-			return
-		fi
-		echo "$id" >> "$ROOT/cache/.graph.stack"
-		for d in $(field "$id" depends); do
-			require "$d"
-			graph_walk "$d"
-		done
-		grep -vx "$id" "$ROOT/cache/.graph.stack" > "$ROOT/cache/.graph.stack.next" || true
-		mv "$ROOT/cache/.graph.stack.next" "$ROOT/cache/.graph.stack"
-		echo "$id" >> "$ROOT/cache/.graph.done"
-		echo "$id"
-	}
+	mkdir -p "$ROOT/cache"
 	: > "$ROOT/cache/.graph.stack"
 	: > "$ROOT/cache/.graph.done"
+	graph_walk() {
+		me=$1
+		if grep -qx "$me" "$ROOT/cache/.graph.stack"; then
+			die "cycle at $me"
+		fi
+		if grep -qx "$me" "$ROOT/cache/.graph.done"; then
+			return
+		fi
+		echo "$me" >> "$ROOT/cache/.graph.stack"
+		for d in $(field "$me" depends); do
+			require "$d"
+			( graph_walk "$d" )
+		done
+		grep -vx "$me" "$ROOT/cache/.graph.stack" > "$ROOT/cache/.graph.stack.next" || true
+		mv "$ROOT/cache/.graph.stack.next" "$ROOT/cache/.graph.stack"
+		echo "$me" >> "$ROOT/cache/.graph.done"
+		echo "$me"
+	}
 	graph_walk "$1"
 }
 
