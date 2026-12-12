@@ -349,12 +349,16 @@ int main(void)
 			rc = 1;
 			break;
 		}
-		/* Commit alone is not graphical success. Wait for ack, frame, release. */
-		if (st.acks >= 1 && st.frame_callbacks >= 1 && st.releases >= 1)
+		/* A displayed buffer may stay unreleased. Submit the next frame
+		 * after the frame callback, then the previous buffer can be released. */
+		if (st.configured && !st.frame_pending && st.attaches < 3
+		    && st.frame_callbacks == st.attaches)
+			present(&st);
+		if (st.frame_callbacks >= 2 && st.releases >= 1)
 			break;
 	}
 
-	graphical = st.acks >= 1 && st.frame_callbacks >= 1 && st.releases >= 1;
+	graphical = st.acks >= 1 && st.frame_callbacks >= 2 && st.releases >= 1;
 	fprintf(stderr,
 		"exit attaches=%d releases=%d acks=%d frame_callbacks=%d configured=%d serial=%u graphical=%d\n",
 		st.attaches, st.releases, st.acks, st.frame_callbacks, st.configured,
