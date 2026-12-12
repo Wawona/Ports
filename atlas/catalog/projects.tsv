@@ -1,0 +1,245 @@
+# id	name	category	family	upstream	language
+zlib	zlib	N	compression	https://zlib.net/	c
+pcre2	PCRE2	B	glib	https://github.com/PCRE2Project/pcre2	c
+libffi	libffi	B	glib	https://github.com/libffi/libffi	c
+glib	GLib	B	glib	https://gitlab.gnome.org/GNOME/glib	c
+gobject	GObject	B	glib	https://gitlab.gnome.org/GNOME/glib	c
+gio	GIO	B	glib	https://gitlab.gnome.org/GNOME/glib	c
+freetype	FreeType	N	text	https://freetype.org/	c
+harfbuzz	HarfBuzz	N	text	https://github.com/harfbuzz/harfbuzz	c
+fontconfig	Fontconfig	N	text	https://gitlab.freedesktop.org/fontconfig/fontconfig	c
+pixman	Pixman	N	cairo	https://gitlab.freedesktop.org/pixman/pixman	c
+cairo	Cairo	N	cairo	https://gitlab.freedesktop.org/cairo/cairo	c
+pango	Pango	B	gtk	https://gitlab.gnome.org/GNOME/pango	c
+fribidi	FriBidi	N	text	https://github.com/fribidi/fribidi	c
+gdkpixbuf	GdkPixbuf	B	gtk	https://gitlab.gnome.org/GNOME/gdk-pixbuf	c
+graphene	Graphene	B	gtk	https://github.com/ebassi/graphene	c
+libpng	libpng	N	images	https://github.com/pnggroup/libpng	c
+libjpeg	libjpeg-turbo	N	images	https://github.com/libjpeg-turbo/libjpeg-turbo	c
+libepoxy	libepoxy	N	gl	https://github.com/anholt/libepoxy	c
+expat	Expat	O	x11	https://github.com/libexpat/libexpat	c
+wayland	Wayland	A	wayland	https://gitlab.freedesktop.org/wayland/wayland	c
+wayland-protocols	wayland-protocols	A	wayland	https://gitlab.freedesktop.org/wayland/wayland-protocols	xml
+wayland-utils	wayland-utils	A	wayland	https://gitlab.freedesktop.org/wayland/wayland-utils	c
+wayland-scanner	wayland-scanner	A	wayland	https://gitlab.freedesktop.org/wayland/wayland	c
+libdecor	libdecor	A	wayland	https://gitlab.freedesktop.org/libdecor/libdecor	c
+libxkbcommon	libxkbcommon	A	input	https://github.com/xkbcommon/libxkbcommon	c
+xkeyboard-config	xkeyboard-config	A	input	https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config	data
+wayland-egl	wayland-egl	A	wayland	https://gitlab.freedesktop.org/wayland/wayland	c
+sctk	Smithay Client Toolkit	A	wayland	https://github.com/Smithay/client-toolkit	rust
+epoll-shim	epoll-shim	A	portability	https://github.com/jiixyj/epoll-shim	c
+gtk1	GTK 1	B	gtk	https://download.gnome.org/sources/gtk+/1.2/	c
+gtk2	GTK 2	B	gtk	https://gitlab.gnome.org/GNOME/gtk	c
+gtk3	GTK 3	B	gtk	https://gitlab.gnome.org/GNOME/gtk	c
+gtk	GTK 4	B	gtk	https://gitlab.gnome.org/GNOME/gtk	c
+libadwaita	libadwaita	B	gnome	https://gitlab.gnome.org/GNOME/libadwaita	c
+libhandy	libhandy	B	gnome	https://gitlab.gnome.org/GNOME/libhandy	c
+gtksourceview	GtkSourceView	B	gnome	https://gitlab.gnome.org/GNOME/gtksourceview	c
+gtkmm	gtkmm	B	gtk	https://gitlab.gnome.org/GNOME/gtkmm	cpp
+gtk-rs	gtk-rs	B	gtk	https://github.com/gtk-rs/gtk4-rs	rust
+relm4	Relm4	B	gtk	https://github.com/Relm4/Relm4	rust
+vte	VTE	B	gnome	https://gitlab.gnome.org/GNOME/vte	c
+webkitgtk	WebKitGTK	G	webkit	https://github.com/WebKit/WebKit	cpp
+qt3	Qt 3	C	qt	https://download.qt.io/archive/qt/3/	cpp
+qt4	Qt 4	C	qt	https://download.qt.io/archive/qt/4/	cpp
+qt5	Qt 5	C	qt	https://download.qt.io/archive/qt/5/	cpp
+qt6	Qt 6	C	qt	https://download.qt.io/archive/qt/6/	cpp
+qtbase	Qt Base	C	qt	https://github.com/qt/qtbase	cpp
+qtwayland	Qt Wayland	C	qt	https://github.com/qt/qtwayland	cpp
+qtdeclarative	Qt Quick	C	qt	https://github.com/qt/qtdeclarative	cpp
+qtwayland-compositor	Qt Wayland Compositor	C	qt	https://github.com/qt/qtwayland	cpp
+qtshadertools	Qt Shader Tools	C	qt	https://github.com/qt/qtshadertools	cpp
+qtsvg	Qt SVG	C	qt	https://github.com/qt/qtsvg	cpp
+qtmultimedia	Qt Multimedia	C	qt	https://github.com/qt/qtmultimedia	cpp
+qtwebengine	Qt WebEngine	C	qt	https://github.com/qt/qtwebengine	cpp
+qt3d	Qt 3D	C	qt	https://github.com/qt/qt3d	cpp
+qtgraphs	Qt Graphs	C	qt	https://github.com/qt/qtgraphs	cpp
+kirigami	Kirigami	C	kde	https://invent.kde.org/frameworks/kirigami	cpp
+kwindowsystem	KWindowSystem	C	kde	https://invent.kde.org/frameworks/kwindowsystem	cpp
+kcoreaddons	KCoreAddons	C	kde	https://invent.kde.org/frameworks/kcoreaddons	cpp
+kconfig	KConfig	C	kde	https://invent.kde.org/frameworks/kconfig	cpp
+ki18n	KI18n	C	kde	https://invent.kde.org/frameworks/ki18n	cpp
+kwidgetsaddons	KWidgetsAddons	C	kde	https://invent.kde.org/frameworks/kwidgetsaddons	cpp
+kio	KIO	C	kde	https://invent.kde.org/frameworks/kio	cpp
+kxmlgui	KXMLGUI	C	kde	https://invent.kde.org/frameworks/kxmlgui	cpp
+solid	Solid	C	kde	https://invent.kde.org/frameworks/solid	cpp
+plasma-wayland-protocols	Plasma Wayland protocols	C	kde	https://invent.kde.org/libraries/plasma-wayland-protocols	xml
+cxx-qt	CXX-Qt	C	qt	https://github.com/KDAB/cxx-qt	rust
+fltk	FLTK	D	fltk	https://github.com/fltk/fltk	cpp
+wxwidgets	wxWidgets	D	wx	https://github.com/wxWidgets/wxWidgets	cpp
+efl	EFL	D	efl	https://github.com/Enlightenment/efl	c
+elementary	Elementary	D	efl	https://github.com/Enlightenment/efl	c
+fox	FOX Toolkit	D	fox	https://github.com/foxtoolkit/fox	cpp
+ultimatepp	Ultimate++	D	upp	https://github.com/ultimatepp/ultimatepp	cpp
+nana	Nana	D	nana	https://github.com/cnjinhao/nana	cpp
+iup	IUP	D	iup	https://sourceforge.net/projects/iup/	c
+gnustep	GNUstep GUI	D	gnustep	https://github.com/gnustep/libs-gui	objc
+tcltk	Tk	D	tk	https://github.com/tcltk/tk	c
+motif	Motif	D	motif	https://sourceforge.net/projects/motif/	c
+xaw	Xaw	D	x11	https://gitlab.freedesktop.org/xorg/lib/libxaw	c
+libxt	Xt	D	x11	https://gitlab.freedesktop.org/xorg/lib/libxt	c
+clutter	Clutter	D	clutter	https://gitlab.gnome.org/Archive/clutter	c
+sdl12	SDL 1.2	E	sdl	https://github.com/libsdl-org/SDL-1.2	c
+sdl2	SDL 2	E	sdl	https://github.com/libsdl-org/SDL	c
+sdl3	SDL 3	E	sdl	https://github.com/libsdl-org/SDL	c
+glfw	GLFW	E	glfw	https://github.com/glfw/glfw	c
+winit	winit	E	winit	https://github.com/rust-windowing/winit	rust
+glutin	glutin	E	winit	https://github.com/rust-windowing/glutin	rust
+sfml	SFML	E	sfml	https://github.com/SFML/SFML	cpp
+allegro5	Allegro 5	E	allegro	https://github.com/liballeg/allegro5	c
+raylib	raylib	E	raylib	https://github.com/raysan5/raylib	c
+rgfw	RGFW	E	rgfw	https://github.com/ColleagueRiley/RGFW	c
+sokol	Sokol	E	sokol	https://github.com/floooh/sokol	c
+freeglut	FreeGLUT	E	glut	https://github.com/FreeGLUTProject/freeglut	c
+lwjgl	LWJGL	E	jvm	https://github.com/LWJGL/lwjgl3	java
+opentk	OpenTK	E	dotnet	https://github.com/opentk/opentk	csharp
+silknet	Silk.NET	E	dotnet	https://github.com/dotnet/Silk.NET	csharp
+libgdx	libGDX	E	jvm	https://github.com/libgdx/libgdx	java
+pygame	Pygame	J	python	https://github.com/pygame/pygame	python
+pyglet	pyglet	J	python	https://github.com/pyglet/pyglet	python
+love	LÖVE	E	love	https://github.com/love2d/love	c
+ebitengine	Ebitengine	L	go	https://github.com/hajimehoshi/ebiten	go
+kivy	Kivy	J	python	https://github.com/kivy/kivy	python
+iced	Iced	F	rust	https://github.com/iced-rs/iced	rust
+egui	egui	F	rust	https://github.com/emilk/egui	rust
+eframe	eframe	F	rust	https://github.com/emilk/egui	rust
+slint	Slint	F	rust	https://github.com/slint-ui/slint	rust
+gpui	GPUI	F	rust	https://github.com/zed-industries/zed	rust
+libcosmic	libcosmic	F	rust	https://github.com/pop-os/libcosmic	rust
+xilem	Xilem	F	rust	https://github.com/linebender/xilem	rust
+masonry	Masonry	F	rust	https://github.com/linebender/xilem	rust
+floem	Floem	F	rust	https://github.com/lapce/floem	rust
+vizia	Vizia	F	rust	https://github.com/vizia/vizia	rust
+makepad	Makepad	F	rust	https://github.com/makepad/makepad	rust
+druid	Druid	F	rust	https://github.com/linebender/druid	rust
+orbtk	OrbTk	F	rust	https://github.com/redox-os/orbtk	rust
+freya	Freya	F	rust	https://github.com/marc2332/freya	rust
+cushy	Cushy	F	rust	https://github.com/khonsulabs/cushy	rust
+ribbit	Ribir	F	rust	https://github.com/RibirX/Ribir	rust
+kas	KAS	F	rust	https://github.com/kas-gui/kas	rust
+azul	Azul	F	rust	https://github.com/maps4print/azul	rust
+tauri	Tauri	F	rust	https://github.com/tauri-apps/tauri	rust
+wry	Wry	F	rust	https://github.com/tauri-apps/wry	rust
+tao	Tao	F	rust	https://github.com/tauri-apps/tao	rust
+dioxus	Dioxus Desktop	F	rust	https://github.com/DioxusLabs/dioxus	rust
+chromium	Chromium	G	chromium	https://chromium.googlesource.com/chromium/src	cpp
+chromium-ozone	Chromium Ozone	G	chromium	https://chromium.googlesource.com/chromium/src/+/main/ui/ozone	cpp
+firefox	Firefox	G	gecko	https://github.com/mozilla-firefox/firefox	cpp
+electron	Electron	G	chromium	https://github.com/electron/electron	cpp
+cef	CEF	G	chromium	https://bitbucket.org/chromiumembedded/cef	cpp
+wpewebkit	WPE WebKit	G	webkit	https://github.com/WebKit/WebKit	cpp
+nwjs	NW.js	G	chromium	https://github.com/nwjs/nw.js	javascript
+neutralino	Neutralinojs	G	webwrap	https://github.com/neutralinojs/neutralinojs	cpp
+wails	Wails	L	go	https://github.com/wailsapp/wails	go
+imgui	Dear ImGui	H	imgui	https://github.com/ocornut/imgui	cpp
+nuklear	Nuklear	H	imgui	https://github.com/Immediate-Mode-UI/Nuklear	c
+microui	microui	H	imgui	https://github.com/rxi/microui	c
+raygui	raygui	H	raylib	https://github.com/raysan5/raygui	c
+nanogui	NanoGUI	H	imgui	https://github.com/mitsuba-renderer/nanogui	cpp
+nanovg	NanoVG	H	vg	https://github.com/memononen/nanovg	c
+rmlui	RmlUi	H	rml	https://github.com/mikke89/RmlUi	cpp
+lvgl	LVGL	H	embedded	https://github.com/lvgl/lvgl	c
+clay	Clay	H	imgui	https://github.com/nicbarker/clay	c
+gio-ui	Gio UI	L	go	https://gioui.org/	go
+dearpygui	Dear PyGui	J	python	https://github.com/hoffstadt/DearPyGui	python
+implot	ImPlot	H	imgui	https://github.com/epezent/implot	cpp
+imnodes	ImNodes	H	imgui	https://github.com/Nelarius/imnodes	cpp
+java-awt	AWT	I	jvm	https://github.com/openjdk/jdk	java
+project-wakefield	Project Wakefield	I	jvm	https://github.com/openjdk/wakefield	java
+java-swing	Swing	I	jvm	https://github.com/openjdk/jdk	java
+javafx	JavaFX	I	jvm	https://github.com/openjdk/jfx	java
+swt	SWT	I	jvm	https://github.com/eclipse-platform/eclipse.platform.swt	java
+compose-mp	Compose Multiplatform	I	jvm	https://github.com/JetBrains/compose-multiplatform	kotlin
+intellij	IntelliJ Platform	I	jvm	https://github.com/JetBrains/intellij-community	java
+processing	Processing	I	jvm	https://github.com/processing/processing4	java
+jogl	JOGL	I	jvm	https://github.com/JogAmp/jogl	java
+pygobject	PyGObject	J	python	https://gitlab.gnome.org/GNOME/pygobject	python
+pyqt	PyQt	J	python	https://www.riverbankcomputing.com/software/pyqt/	python
+pyside	PySide	J	python	https://code.qt.io/cgit/pyside/pyside-setup.git	python
+wxpython	wxPython	J	python	https://github.com/wxWidgets/Phoenix	python
+tkinter	Tkinter	J	python	https://github.com/python/cpython	python
+pysimplegui	PySimpleGUI	J	python	https://github.com/PySimpleGUI/PySimpleGUI	python
+avalonia	Avalonia	K	dotnet	https://github.com/AvaloniaUI/Avalonia	csharp
+uno	Uno Platform	K	dotnet	https://github.com/unoplatform/uno	csharp
+eto	Eto.Forms	K	dotnet	https://github.com/picoe/Eto	csharp
+gtksharp	GtkSharp	K	dotnet	https://github.com/GtkSharp/GtkSharp	csharp
+qmlnet	Qml.Net	K	dotnet	https://github.com/qmlnet/qmlnet	csharp
+stride	Stride	K	dotnet	https://github.com/stride3d/stride	csharp
+fyne	Fyne	L	go	https://github.com/fyne-io/fyne	go
+gotk3	gotk3	L	go	https://github.com/gotk3/gotk3	go
+therecipe-qt	therecipe/qt	L	go	https://github.com/therecipe/qt	go
+godot	Godot	M	godot	https://github.com/godotengine/godot	cpp
+unity	Unity	M	unity	https://unity.com/	csharp
+unreal	Unreal Engine	M	unreal	https://github.com/EpicGames/UnrealEngine	cpp
+bevy	Bevy	M	rust	https://github.com/bevyengine/bevy	rust
+fyrox	Fyrox	M	rust	https://github.com/FyroxEngine/Fyrox	rust
+o3de	O3DE	M	o3de	https://github.com/o3de/o3de	cpp
+ogre	Ogre	M	ogre	https://github.com/OGRECave/ogre	cpp
+irrlicht	Irrlicht	M	irrlicht	https://sourceforge.net/projects/irrlicht/	cpp
+panda3d	Panda3D	M	panda	https://github.com/panda3d/panda3d	cpp
+osg	OpenSceneGraph	M	osg	https://github.com/openscenegraph/OpenSceneGraph	cpp
+defold	Defold	M	defold	https://github.com/defold/defold	cpp
+cocos2d	Cocos2d-x	M	cocos	https://github.com/cocos2d/cocos2d-x	cpp
+renpy	Ren'Py	M	renpy	https://github.com/renpy/renpy	python
+monogame	MonoGame	M	dotnet	https://github.com/MonoGame/MonoGame	csharp
+fna	FNA	M	dotnet	https://github.com/FNA-XNA/FNA	csharp
+mesa	Mesa	N	gl	https://gitlab.freedesktop.org/mesa/mesa	c
+angle	ANGLE	N	gl	https://chromium.googlesource.com/angle/angle	cpp
+skia	Skia	N	skia	https://skia.googlesource.com/skia	cpp
+blend2d	Blend2D	N	2d	https://github.com/blend2d/blend2d	cpp
+swiftshader	SwiftShader	N	gl	https://github.com/google/swiftshader	cpp
+vulkan-loader	Vulkan-Loader	N	vulkan	https://github.com/KhronosGroup/Vulkan-Loader	c
+wgpu	wgpu	N	wgpu	https://github.com/gfx-rs/wgpu	rust
+dawn	Dawn	N	wgpu	https://dawn.googlesource.com/dawn	cpp
+vello	Vello	N	wgpu	https://github.com/linebender/vello	rust
+xwayland	XWayland	O	xserver	https://gitlab.freedesktop.org/xorg/xserver	c
+xorg-server	Xorg server	O	xserver	https://gitlab.freedesktop.org/xorg/xserver	c
+xorgproto	xorgproto	O	x11	https://gitlab.freedesktop.org/xorg/proto/xorgproto	c
+libx11	libX11	O	x11	https://gitlab.freedesktop.org/xorg/lib/libx11	c
+libxcb	libxcb	O	xcb	https://gitlab.freedesktop.org/xorg/lib/libxcb	c
+xcb-proto	xcb-proto	O	xcb	https://gitlab.freedesktop.org/xorg/proto/xcbproto	python
+libxau	libXau	O	x11	https://gitlab.freedesktop.org/xorg/lib/libxau	c
+libxdmcp	libXdmcp	O	x11	https://gitlab.freedesktop.org/xorg/lib/libxdmcp	c
+libxext	libXext	O	x11	https://gitlab.freedesktop.org/xorg/lib/libxext	c
+libxrender	libXrender	O	x11	https://gitlab.freedesktop.org/xorg/lib/libxrender	c
+libxrandr	libXrandr	O	x11	https://gitlab.freedesktop.org/xorg/lib/libxrandr	c
+libxi	libXi	O	x11	https://gitlab.freedesktop.org/xorg/lib/libxi	c
+libxfixes	libXfixes	O	x11	https://gitlab.freedesktop.org/xorg/lib/libxfixes	c
+libxcursor	libXcursor	O	x11	https://gitlab.freedesktop.org/xorg/lib/libxcursor	c
+libxdamage	libXdamage	O	x11	https://gitlab.freedesktop.org/xorg/lib/libxdamage	c
+libxcomposite	libXcomposite	O	x11	https://gitlab.freedesktop.org/xorg/lib/libxcomposite	c
+libxpresent	libXpresent	O	x11	https://gitlab.freedesktop.org/xorg/lib/libxpresent	c
+libxinerama	libXinerama	O	x11	https://gitlab.freedesktop.org/xorg/lib/libxinerama	c
+libxft	libXft	O	x11	https://gitlab.freedesktop.org/xorg/lib/libxft	c
+libxmu	libXmu	O	x11	https://gitlab.freedesktop.org/xorg/lib/libxmu	c
+xcb-util	xcb-util	O	xcb	https://gitlab.freedesktop.org/xorg/lib/libxcb-util	c
+ffmpeg	FFmpeg	P	media	https://git.ffmpeg.org/ffmpeg.git	c
+gstreamer	GStreamer	P	media	https://gitlab.freedesktop.org/gstreamer/gstreamer	c
+pipewire	PipeWire	P	media	https://gitlab.freedesktop.org/pipewire/pipewire	c
+pulseaudio	PulseAudio	P	media	https://gitlab.freedesktop.org/pulseaudio/pulseaudio	c
+jack	JACK	P	media	https://github.com/jackaudio/jack2	cpp
+dbus	D-Bus	P	desktop	https://gitlab.freedesktop.org/dbus/dbus	c
+xdg-desktop-portal	xdg-desktop-portal	P	desktop	https://github.com/flatpak/xdg-desktop-portal	c
+libinput	libinput	P	input	https://gitlab.freedesktop.org/libinput/libinput	c
+ibus	IBus	P	input	https://github.com/ibus/ibus	c
+atspi	AT-SPI	P	a11y	https://gitlab.gnome.org/GNOME/at-spi2-core	c
+foot	foot	Q	apps	https://codeberg.org/dnkl/foot	c
+kitty	kitty	Q	apps	https://github.com/kovidgoyal/kitty	c
+alacritty	Alacritty	Q	apps	https://github.com/alacritty/alacritty	rust
+wezterm	WezTerm	Q	apps	https://github.com/wezterm/wezterm	rust
+ghostty	Ghostty	Q	apps	https://github.com/ghostty-org/ghostty	zig
+mpv	mpv	Q	apps	https://github.com/mpv-player/mpv	c
+gimp	GIMP	Q	apps	https://gitlab.gnome.org/GNOME/gimp	c
+inkscape	Inkscape	Q	apps	https://gitlab.com/inkscape/inkscape	cpp
+blender	Blender	Q	apps	https://github.com/blender/blender	cpp
+krita	Krita	Q	apps	https://invent.kde.org/graphics/krita	cpp
+libreoffice	LibreOffice	Q	apps	https://github.com/LibreOffice/core	cpp
+dolphin	Dolphin	Q	apps	https://invent.kde.org/system/dolphin	cpp
+nautilus	Files	Q	apps	https://gitlab.gnome.org/GNOME/nautilus	c
+thunar	Thunar	Q	apps	https://gitlab.xfce.org/xfce/thunar	c
+kate	Kate	Q	apps	https://invent.kde.org/utilities/kate	cpp
+konsole	Konsole	Q	apps	https://invent.kde.org/utilities/konsole	cpp
+vlc	VLC	Q	apps	https://code.videolan.org/videolan/vlc	c
+audacity	Audacity	Q	apps	https://github.com/audacity/audacity	cpp
+obs	OBS Studio	Q	apps	https://github.com/obsproject/obs-studio	cpp
+weston	Weston	Q	apps	https://gitlab.freedesktop.org/wayland/weston	c

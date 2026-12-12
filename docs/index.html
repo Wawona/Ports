@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wawona Ports atlas</title>
+  <base href="./">
+  <link rel="stylesheet" href="atlas.css">
+</head>
+<body>
+  <header>
+    <h1>Wawona Ports</h1>
+    <p>Darwin Wayland and X11 port atlas. A catalog row is not a port. Cocoa support is not Wayland support.</p>
+    <button id="theme" type="button">Theme</button>
+  </header>
+  <div id="stats"></div>
+  <nav>
+    <button type="button" data-view="map">Map</button>
+    <button type="button" data-view="list">List</button>
+    <button type="button" data-view="matrix">Matrix</button>
+    <button type="button" data-view="graph">Graph</button>
+    <button type="button" data-view="blockers">Blockers</button>
+    <button type="button" data-view="timeline">Timeline</button>
+    <input id="q" type="search" placeholder="Search name, family, URL" aria-label="Search">
+    <select id="color" aria-label="Color mode">
+      <option value="maturity">Maturity</option>
+      <option value="build">Compile</option>
+      <option value="wayland">Wayland</option>
+      <option value="x11">X11</option>
+      <option value="quartz">Wayland-only config</option>
+    </select>
+    <a href="https://github.com/Wawona/Ports">Source</a>
+    <a href="https://github.com/Wawona/Wawona">Compositor</a>
+  </nav>
+  <div id="crumbs"></div>
+  <main>
+    <section id="map"><div id="stage"></div></section>
+    <section id="list" hidden></section>
+    <section id="matrix" hidden></section>
+    <section id="graph" hidden></section>
+    <section id="blockers" hidden></section>
+    <section id="timeline" hidden></section>
+    <aside id="detail"><p>Select a project.</p></aside>
+  </main>
+  <script src="atlas.js"></script>
+</body>
+</html>

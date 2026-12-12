@@ -1,0 +1,241 @@
+const dataP = fetch(new URL("progress.json", document.baseURI)).then((r) => r.json());
+const state = { view: "map", q: "", color: "maturity", zoom: [], selected: null, data: null };
+
+function $(id) { return document.getElementById(id); }
+
+function groups(projects) {
+  const cats = new Map();
+  for (const p of projects) {
+    if (!match(p)) continue;
+    if (!cats.has(p.category)) cats.set(p.category, new Map());
+    const fam = cats.get(p.category);
+    if (!fam.has(p.family)) fam.set(p.family, []);
+    fam.get(p.family).push(p);
+  }
+  return cats;
+}
+
+function match(p) {
+  const q = state.q.trim().toLowerCase();
+  if (!q) return true;
+  return (p.name + " " + p.id + " " + p.family + " " + p.language + " " + (p.upstream || ""))
+    .toLowerCase().includes(q);
+}
+
+function colorOf(p) {
+  if (state.color === "maturity") return "m" + p.maturity;
+  const gate = {
+    wayland: "wayland_compiles",
+    x11: "x11_compiles",
+    quartz: "wayland_only_config",
+    build: "compiles_arm64",
+  }[state.color];
+  if (!gate) return "m" + p.maturity;
+  const g = p.gates.find((x) => x.id === gate);
+  if (!g || !g.applicable) return "s-unknown";
+  return "s-" + g.state;
+}
+
+function worst(items) {
+  const ranks = items.map((p) => p.maturity);
+  const m = Math.max(...ranks);
+  return { maturity: m, id: items[0].category, name: items.length + "" };
+}
+
+function layout(items, x, y, w, h, out) {
+  if (!items.length || w < 1 || h < 1) return;
+  const total = items.reduce((s, it) => s + it.value, 0) || 1;
+  const alongX = w >= h;
+  let offset = 0;
+  for (const it of items) {
+    const frac = it.value / total;
+    const cw = alongX ? w * frac : w;
+    const ch = alongX ? h : h * frac;
+    const cx = alongX ? x + offset : x;
+    const cy = alongX ? y : y + offset;
+    out.push({ x: cx, y: cy, w: cw, h: ch, item: it });
+    offset += alongX ? cw : ch;
+  }
+}
+
+function currentNodes() {
+  const cats = groups(state.data.projects);
+  if (!state.zoom.length) {
+    return [...cats.entries()].map(([id, fams]) => {
+      const projects = [...fams.values()].flat();
+      return { id, name: id, value: Math.max(projects.length, 1), projects, kind: "category" };
+    });
+  }
+  if (state.zoom.length === 1) {
+    const fams = cats.get(state.zoom[0]) || new Map();
+    return [...fams.entries()].map(([id, projects]) => ({
+      id, name: id, value: projects.length, projects, kind: "family",
+    }));
+  }
+  const fams = cats.get(state.zoom[0]) || new Map();
+  const projects = fams.get(state.zoom[1]) || [];
+  return projects.map((p) => ({ id: p.id, name: p.name, value: 1, projects: [p], kind: "project" }));
+}
+
+function draw() {
+  const stage = $("stage");
+  stage.innerHTML = "";
+  const nodes = currentNodes().sort((a, b) => b.value - a.value);
+  const rects = [];
+  layout(nodes, 0, 0, stage.clientWidth, stage.clientHeight, rects);
+  for (const r of rects) {
+    const el = document.createElement("button");
+    el.className = "cell " + (r.item.kind === "project" ? colorOf(r.item.projects[0]) : "m" + (r.item.projects.reduce((m, p) => Math.max(m, p.maturity), 0)));
+    el.style.left = r.x + "px";
+    el.style.top = r.y + "px";
+    el.style.width = Math.max(r.w, 0) + "px";
+    el.style.height = Math.max(r.h, 0) + "px";
+    el.textContent = r.item.name;
+    el.title = r.item.kind === "project"
+      ? `${r.item.projects[0].name} L${r.item.projects[0].maturity} ${r.item.projects[0].build_status}`
+      : `${r.item.projects.length} projects`;
+    el.addEventListener("click", () => selectNode(r.item));
+    stage.appendChild(el);
+  }
+  crumbs();
+}
+
+function selectNode(item) {
+  if (item.kind === "category") state.zoom = [item.id];
+  else if (item.kind === "family") state.zoom = [state.zoom[0], item.id];
+  else {
+    state.selected = item.projects[0].id;
+    location.hash = "#/p/" + state.selected;
+  }
+  draw();
+  detail();
+}
+
+function crumbs() {
+  const c = $("crumbs");
+  c.innerHTML = "";
+  const add = (label, zoom) => {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.addEventListener("click", () => { state.zoom = zoom; draw(); });
+    c.appendChild(b);
+  };
+  add("All", []);
+  if (state.zoom[0]) add(state.zoom[0], [state.zoom[0]]);
+  if (state.zoom[1]) add(state.zoom[1], state.zoom.slice());
+}
+
+function detail() {
+  const box = $("detail");
+  const p = state.data.projects.find((x) => x.id === state.selected);
+  if (!p) { box.innerHTML = "<p>Select a project. Gray means catalogued, not verified.</p>"; return; }
+  const gates = p.gates.filter((g) => g.applicable).map((g) =>
+    `<li>${g.id}: ${g.state}</li>`).join("");
+  const na = p.gates.filter((g) => !g.applicable).length;
+  box.innerHTML = `<h2>${p.name}</h2>
+    <p>L${p.maturity}. Completion ${p.completed_weight}/${p.applicable_weight} applicable gate weight.
+    Build ${p.build_status}. Runtime ${p.runtime_status}.</p>
+    <p><a href="${p.upstream}">Upstream</a>
+    ${p.fork ? `<a href="${p.fork}">Fork</a>` : "No fork."}
+    ${p.revision ? "Revision " + p.revision : "Revision not pinned."}</p>
+    <p>${p.category} / ${p.family} / ${p.language}</p>
+    <p>Depends: ${p.depends.join(", ") || "none recorded"}</p>
+    <ul>${gates}</ul>
+    <p>${na} gates not applicable.</p>
+    <p><a href="#/p/${p.id}">Link</a></p>`;
+}
+
+function show(view) {
+  state.view = view;
+  for (const id of ["map", "list", "matrix", "graph", "blockers", "timeline"]) {
+    $(id).hidden = id !== view;
+  }
+  document.querySelectorAll("nav button[data-view]").forEach((b) => {
+    b.setAttribute("aria-current", b.dataset.view === view ? "true" : "false");
+  });
+  if (view === "map") draw();
+  if (view === "list") renderList();
+  if (view === "matrix") renderMatrix();
+  if (view === "graph") renderGraph();
+  if (view === "blockers") renderBlockers();
+  if (view === "timeline") renderTimeline();
+}
+
+function renderList() {
+  const rows = state.data.projects.filter(match).sort((a, b) => a.name.localeCompare(b.name));
+  $("list").innerHTML = `<table><tr><th>Project</th><th>L</th><th>Build</th><th>Weight</th></tr>` +
+    rows.map((p) => `<tr><td><a href="#/p/${p.id}">${p.name}</a></td><td>${p.maturity}</td><td>${p.build_status}</td><td>${p.completed_weight}/${p.applicable_weight}</td></tr>`).join("") +
+    "</table>";
+}
+
+function renderMatrix() {
+  const cols = ["compiles_arm64", "wayland_compiles", "wayland_socket", "shm_present", "x11_compiles", "wayland_only_config", "graphical_verified"];
+  const rows = state.data.projects.filter(match);
+  $("matrix").innerHTML = `<table><tr><th>Project</th>${cols.map((c) => `<th>${c}</th>`).join("")}</tr>` +
+    rows.map((p) => `<tr><td><a href="#/p/${p.id}">${p.id}</a></td>` +
+      cols.map((c) => {
+        const g = p.gates.find((x) => x.id === c);
+        const t = !g || !g.applicable ? "n/a" : g.state;
+        return `<td>${t}</td>`;
+      }).join("") + "</tr>").join("") + "</table>";
+}
+
+function renderGraph() {
+  const id = state.selected;
+  const edges = state.data.dependencies;
+  const down = edges.filter((e) => e.to === id).map((e) => e.from);
+  const up = edges.filter((e) => e.from === id).map((e) => e.to);
+  $("graph").innerHTML = id
+    ? `<p>${id}</p><p>Depends on: ${up.join(", ") || "none recorded"}</p><p>Required by: ${down.join(", ") || "none recorded"}</p>`
+    : "<p>Select a project to see recorded edges. Most catalog rows have no dependency edges yet.</p>";
+}
+
+function renderBlockers() {
+  $("blockers").innerHTML = "<ul>" + state.data.blockers.map((b) =>
+    `<li><b>${b.id}</b> (${b.state}) ${b.summary} Downstream: ${b.downstream.join(", ")}</li>`).join("") + "</ul>";
+}
+
+function renderTimeline() {
+  $("timeline").innerHTML = "<ul>" + state.data.engineering_rounds.map((r) =>
+    `<li>Round ${r.id}: ${r.summary}</li>`).join("") + "</ul>";
+}
+
+function stats() {
+  const s = state.data.summary;
+  $("stats").innerHTML = [
+    ["Catalogued", s.projects],
+    ["Audited", s.audited],
+    ["Compiled", s.compiled],
+    ["Wayland compiled", s.wayland_backend_compiled],
+    ["Graphically verified", s.graphically_verified],
+    ["Blocked or failed gate", s.blocked],
+    ["Gate weight", s.completion_weight_done + "/" + s.completion_weight_applicable],
+  ].map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join("");
+}
+
+function route() {
+  const h = location.hash.replace(/^#\/?/, "");
+  if (h.startsWith("p/")) {
+    state.selected = h.slice(2);
+    show("map");
+    detail();
+    return;
+  }
+  show(h || "map");
+}
+
+dataP.then((data) => {
+  state.data = data;
+  stats();
+  $("q").addEventListener("input", () => { state.q = $("q").value; if (state.view === "map") draw(); if (state.view === "list") renderList(); if (state.view === "matrix") renderMatrix(); });
+  $("color").addEventListener("change", () => { state.color = $("color").value; if (state.view === "map") draw(); });
+  document.querySelectorAll("nav button[data-view]").forEach((b) => b.addEventListener("click", () => { location.hash = "#/" + b.dataset.view; }));
+  $("theme").addEventListener("click", () => {
+    const cur = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    document.documentElement.dataset.theme = cur;
+  });
+  window.addEventListener("hashchange", route);
+  window.addEventListener("resize", () => { if (state.view === "map") draw(); });
+  route();
+  if (!$("map").hidden) draw();
+});
