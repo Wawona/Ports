@@ -236,7 +236,7 @@ cmd_verify_closure() {
 				*)
 					echo "$bin -> $dep"
 					case "$dep" in
-					/nix/store/*|/opt/homebrew/*|/usr/local/opt/*)
+					/tmp/wawona-prefix/*|/nix/store/*|/opt/homebrew/*|/usr/local/opt/*)
 						echo "prohibited $dep"; fail=1 ;;
 					esac
 					if [ -f "$dep" ]; then

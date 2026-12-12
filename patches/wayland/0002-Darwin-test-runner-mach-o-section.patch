@@ -1,0 +1,62 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Wawona Ports <ports@wawona.local>
+Date: Sat, 12 Dec 2026 00:00:00 -0800
+Subject: [PATCH] Darwin: Mach-O test_section linker symbols for test-runner
+
+Upstream tests register cases in a custom section. ELF exposes
+__start_test_section / __stop_test_section; Mach-O needs
+section$start$__TEXT$test_section and a comma-separated section attribute.
+---
+ tests/test-runner.c | 6 ++++++
+ tests/test-runner.h | 8 ++++++--
+ 2 files changed, 12 insertions(+), 2 deletions(-)
+
+diff --git a/tests/test-runner.c b/tests/test-runner.c
+index 0000000..1111111 100644
+--- a/tests/test-runner.c
++++ b/tests/test-runner.c
+@@ -63,7 +63,13 @@ main(int argc, char *argv[])
+ 	const struct test *t;
+ 	int i;
+ 
++#ifdef __APPLE__
++extern const struct test __start_test_section __asm("section$start$__TEXT$test_section");
++extern const struct test __stop_test_section __asm("section$end$__TEXT$test_section");
++#else
+ 	extern const struct test __start_test_section, __stop_test_section;
++#endif
+ 
+ 	if (isatty(STDOUT_FILENO)) {
+diff --git a/tests/test-runner.h b/tests/test-runner.h
+index 0000000..2222222 100644
+--- a/tests/test-runner.h
++++ b/tests/test-runner.h
+@@ -37,10 +37,14 @@ struct test {
+ 	int must_fail;
+ } __attribute__ ((aligned (16)));
+ 
++#ifdef __APPLE__
++#define WL_TEST_SECTION __attribute__ ((used, section ("__TEXT,test_section")))
++#else
++#define WL_TEST_SECTION __attribute__ ((used, section ("test_section")))
++#endif
++
+ #define TEST(name)							\
+ 	static void name(void);						\
+ 									\
+-	const struct test test##name					\
+-		 __attribute__ ((used, section ("test_section"))) = {	\
++	const struct test test##name WL_TEST_SECTION = {			\
+ 		#name, name, 0						\
+ 	};								\
+@@ -50,8 +54,8 @@ struct test {
+ #define FAIL_TEST(name)							\
+ 	static void name(void);						\
+ 									\
+-	const struct test test##name					\
+-		 __attribute__ ((used, section ("test_section"))) = {	\
++	const struct test test##name WL_TEST_SECTION = {			\
+ 		#name, name, 1						\
+ 	};								\
+ 									\
+ 	static void name(void)

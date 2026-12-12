@@ -2,7 +2,7 @@
 # Runtime conformance against the patched Wayland dylibs in staging.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
-STAGING="$ROOT/staging"
+STAGING="${PORTS_STAGING:-$ROOT/staging}"
 BUILD="$ROOT/build/r7-wayland-conformance"
 SRC="$ROOT/scripts/wayland-conformance.c"
 SDK=$(xcrun --sdk macosx --show-sdk-path)
@@ -13,9 +13,8 @@ CC=$(xcrun --sdk macosx --find clang)
 	exit 2
 }
 
-PREFIX_PC="/tmp/wawona-prefix/lib/pkgconfig"
-export PATH="/tmp/wawona-prefix/bin:${PATH:-}"
-export PKG_CONFIG_LIBDIR="$STAGING/lib/pkgconfig:$PREFIX_PC"
+export PATH="/tmp/wawona-meson-venv/bin:${PATH:-}"
+export PKG_CONFIG_LIBDIR="$STAGING/lib/pkgconfig"
 export PKG_CONFIG_PATH=
 mkdir -p "$BUILD"
 CFLAGS=$(pkg-config --cflags wayland-client wayland-server)

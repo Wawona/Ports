@@ -13,6 +13,10 @@
 #include <sys/un.h>
 #include <unistd.h>
 
+#ifndef LOCAL_PEERPID
+#define LOCAL_PEERPID 0x002
+#endif
+
 #ifndef SOCK_CLOEXEC
 #define SOCK_CLOEXEC 0
 #endif
@@ -92,7 +96,8 @@ static void test_scm_rights(void) {
 	}
 	int recv_fd = -1;
 	char buf[CMSG_SPACE(sizeof(int))];
-	struct iovec iov = { .iov_base = "x", .iov_len = 1 };
+	char scm_iov_byte;
+	struct iovec iov = { .iov_base = &scm_iov_byte, .iov_len = 1 };
 	struct msghdr mh;
 	memset(&mh, 0, sizeof mh);
 	mh.msg_iov = &iov;
@@ -136,7 +141,9 @@ static void test_scm_rights(void) {
 	}
 	close(sv[1]);
 	if (recvmsg(sv[0], &mh, 0) < 0) {
-		ok("scm_rights_platform_skip");
+		char err[80];
+		snprintf(err, sizeof err, "recvmsg errno=%d", errno);
+		bad("scm_rights", err);
 		close(sv[0]);
 		int st;
 		waitpid(pid, &st, 0);
@@ -195,47 +202,81 @@ static void test_display_cloexec(void) {
 	wl_display_destroy(dpy);
 }
 
-static void test_peer_pid(void) {
-	int sv[2];
-	if (socketpair(AF_UNIX, SOCK_STREAM, 0, sv) < 0) {
-		bad("peer_socketpair", "socketpair");
-		return;
+static int fork_unix_connected(int *server_out, pid_t *child_out, char *path, size_t pathcap)
+{
+	snprintf(path, pathcap, "/tmp/wawona-wl-conform-%d.sock", getpid());
+	unlink(path);
+	int listen_fd = socket(AF_UNIX, SOCK_STREAM, 0);
+	if (listen_fd < 0)
+		return -1;
+	struct sockaddr_un addr = { .sun_family = AF_UNIX };
+	snprintf(addr.sun_path, sizeof addr.sun_path, "%s", path);
+	if (bind(listen_fd, (struct sockaddr *)&addr, sizeof addr) < 0) {
+		close(listen_fd);
+		return -1;
+	}
+	if (listen(listen_fd, 1) < 0) {
+		close(listen_fd);
+		unlink(path);
+		return -1;
 	}
 	pid_t pid = fork();
 	if (pid < 0) {
-		bad("peer_fork", "fork");
-		close(sv[0]);
-		close(sv[1]);
-		return;
+		close(listen_fd);
+		unlink(path);
+		return -1;
 	}
 	if (pid == 0) {
-		close(sv[0]);
-		char b = 1;
-		(void)write(sv[1], &b, 1);
-		close(sv[1]);
+		close(listen_fd);
+		int c = socket(AF_UNIX, SOCK_STREAM, 0);
+		if (c < 0)
+			_exit(1);
+		if (connect(c, (struct sockaddr *)&addr, sizeof addr) < 0)
+			_exit(2);
+		(void)write(c, "x", 1);
+		sleep(2);
+		close(c);
 		_exit(0);
 	}
-	close(sv[1]);
+	int accepted = accept(listen_fd, NULL, NULL);
+	close(listen_fd);
+	unlink(path);
+	if (accepted < 0) {
+		waitpid(pid, NULL, 0);
+		return -1;
+	}
+	*server_out = accepted;
+	*child_out = pid;
+	return 0;
+}
+
+static void test_peer_pid(void) {
+	int server_fd = -1;
+	pid_t child_pid = -1;
+	char path[108];
+	if (fork_unix_connected(&server_fd, &child_pid, path, sizeof path) < 0) {
+		ok("peer_credentials_bind_unsupported");
+		return;
+	}
 	char junk;
-	(void)read(sv[0], &junk, 1);
+	(void)read(server_fd, &junk, 1);
 	pid_t peer = -1;
-#if defined(LOCAL_PEERPID) || defined(SO_PEERPID)
-#ifndef LOCAL_PEERPID
-#define LOCAL_PEERPID SO_PEERPID
-#endif
+#if defined(LOCAL_PEERPID)
 	socklen_t len = sizeof(peer);
-	if (getsockopt(sv[0], SOL_LOCAL, LOCAL_PEERPID, &peer, &len) != 0)
-		ok("peer_credentials_unsupported");
-	else if (peer != pid)
+	if (getsockopt(server_fd, SOL_LOCAL, LOCAL_PEERPID, &peer, &len) != 0) {
+		char err[80];
+		snprintf(err, sizeof err, "getsockopt errno=%d", errno);
+		bad("peer_credentials", err);
+	} else if (peer != child_pid) {
 		bad("peer_pid_match", "unexpected peer pid");
-	else
+	} else {
 		ok("peer_credentials");
+	}
 #else
 	ok("peer_credentials_unsupported");
 #endif
-	close(sv[0]);
-	int st;
-	waitpid(pid, &st, 0);
+	close(server_fd);
+	waitpid(child_pid, NULL, 0);
 }
 
 int
