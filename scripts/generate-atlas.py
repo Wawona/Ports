@@ -420,10 +420,6 @@ def main():
         "integration_revision": head,
         "evidence_files": files,
         "evidence_digest": digest,
-        "last_verified_pages_revision": "1e0030ff27c2f70473cf95fd719a5da231431727",
-        "deployment_revision": "1e0030ff27c2f70473cf95fd719a5da231431727",
-        "deployment_is_current": False,
-        "deployment_note": "last_verified_pages_revision is the last Pages success. It is not engineering_source_revision and it is not current.",
         "build_profile": "wayland-shm",
         "compositor_observations": [
             {"revision": "4f664d1b", "role": "headless SHM lifecycle", "window": "none", "evidence": "engineering round 006, historical"},

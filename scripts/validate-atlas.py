@@ -95,12 +95,9 @@ def main():
     xkb = next(p for p in doc["projects"] if p["id"] == "libxkbcommon")
     if not any("1.8.1" in (e.get("note") or "") and "1.13.2" in (e.get("note") or "") for e in xkb["evidence"]):
         raise SystemExit("libxkbcommon evidence does not separate Ports 1.8.1 from Wawona 1.13.2")
-    if doc.get("deployment_is_current") and doc.get("deployment_revision") != doc.get("engineering_source_revision"):
-        raise SystemExit("current deployment does not match the engineering source")
-    if doc.get("deployment_revision") == doc.get("engineering_source_revision") and not doc.get("deployment_is_current"):
-        raise SystemExit("deployment revision equals the source but is not marked verified")
-    if not doc.get("deployment_note"):
-        raise SystemExit("deployment note missing")
+    for forbidden in ("deployment_revision", "deployment_is_current", "last_verified_pages_revision", "deployment_note"):
+        if forbidden in doc:
+            raise SystemExit(f"progress.json must not carry deployment field {forbidden}")
     names = [row["path"] for row in doc.get("evidence_files") or []]
     if "evidence/r006-rootless-gtk.json" not in names:
         raise SystemExit("evidence inventory omits the rootless record")

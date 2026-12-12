@@ -1,4 +1,29 @@
-const dataP = fetch(new URL("progress.json", document.baseURI)).then((r) => r.json());
+function deploymentVerdict(progress, deployment, progressSha) {
+  if (!deployment) return { state: "missing", current: false };
+  if (deployment.progress_sha256 !== progressSha || deployment.evidence_digest !== progress.evidence_digest) {
+    return { state: "mismatched", current: false };
+  }
+  if (deployment.engineering_source_sha !== progress.engineering_source_revision) {
+    return { state: "stale", current: false };
+  }
+  return { state: "matching", current: false, publication: deployment.publication || "artifact_generated" };
+}
+
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+const dataP = (async () => {
+  const progressText = await (await fetch(new URL("progress.json", document.baseURI))).text();
+  const progress = JSON.parse(progressText);
+  const progressSha = await sha256Hex(progressText);
+  let deployment = null;
+  const response = await fetch(new URL("deployment.json", document.baseURI));
+  if (response.ok) deployment = await response.json();
+  const verdict = deploymentVerdict(progress, deployment, progressSha);
+  return { progress, deployment, verdict };
+})();
 const state = { view: "map", q: "", color: "maturity", zoom: [], selected: null, data: null };
 
 function $(id) { return document.getElementById(id); }
@@ -234,9 +259,9 @@ function statusText(mode) {
     "WAWONA PORTS STATUS",
     "Schema: " + (d.schema_version || 1),
     "Mode: " + (mode === "full" ? "full" : "compact"),
-    "Engineering source revision: " + (d.integration_revision || "unknown"),
+    "Engineering source revision: " + (d.engineering_source_revision || d.integration_revision || "unknown"),
     "Evidence digest: " + (d.evidence_digest || "not recorded"),
-    "Deployment revision: " + (d.deployment_revision || "not verified"),
+    "Deployment metadata: " + (state.deploymentVerdict ? state.deploymentVerdict.state : "not loaded") + " (not a publication confirmation)",
     "Generated: " + (d.generated_at || "unknown"),
     "Build profile: " + (d.build_profile || "not recorded"),
     "Compositor revisions: " + ((d.compositor_observations || []).map((c) => c.revision + " (" + c.role + ")").join("; ") || "not recorded"),
@@ -334,8 +359,10 @@ function route() {
   show(h || "map");
 }
 
-dataP.then((data) => {
-  state.data = data;
+dataP.then(({ progress, deployment, verdict }) => {
+  state.data = progress;
+  state.deployment = deployment;
+  state.deploymentVerdict = verdict;
   stats();
   $("q").addEventListener("input", () => { state.q = $("q").value; if (state.view === "map") draw(); if (state.view === "list") renderList(); if (state.view === "matrix") renderMatrix(); });
   $("color").addEventListener("change", () => { state.color = $("color").value; if (state.view === "map") draw(); });

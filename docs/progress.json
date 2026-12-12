@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-12T17:37:43Z",
-  "engineering_source_revision": "f49a8b371ed82227c3c754bc142651e91955ab40",
-  "integration_revision": "f49a8b371ed82227c3c754bc142651e91955ab40",
+  "generated_at": "2026-12-12T17:40:17Z",
+  "engineering_source_revision": "d6e5e062568a3457941d5694be6c8ac7e9917e9f",
+  "integration_revision": "d6e5e062568a3457941d5694be6c8ac7e9917e9f",
   "evidence_files": [
     {
       "path": "evidence/r006-rootless-gtk.json",
@@ -18,10 +18,6 @@
     }
   ],
   "evidence_digest": "fe27701493410639aa7b98e1cde7916db90321067cc1119ce353044c9af726cd",
-  "last_verified_pages_revision": "1e0030ff27c2f70473cf95fd719a5da231431727",
-  "deployment_revision": "1e0030ff27c2f70473cf95fd719a5da231431727",
-  "deployment_is_current": false,
-  "deployment_note": "last_verified_pages_revision is the last Pages success. It is not engineering_source_revision and it is not current.",
   "build_profile": "wayland-shm",
   "compositor_observations": [
     {
