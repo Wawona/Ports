@@ -214,8 +214,56 @@ cmd_status() {
 	exit "$fail"
 }
 
+cmd_verify_closure() {
+	target=$1
+	[ -f "$target" ] || die "not a file: $target"
+	fail=0
+	tmp=$(mktemp)
+	# shellcheck disable=SC2064
+	trap "rm -f '$tmp'" EXIT
+	queue=$target
+	: >"$tmp"
+	while [ -n "$queue" ]; do
+		next=
+		for bin in $queue; do
+			[ -f "$bin" ] || { echo "unresolved $bin"; fail=1; continue; }
+			grep -qx "$bin" "$tmp" && continue
+			echo "$bin" >>"$tmp"
+			otool -L "$bin" | awk 'NR>1 { print $1 }' | while read -r dep; do
+				case "$dep" in
+				/usr/lib/*|/System/*) ;;
+				@*) echo "unresolved $dep"; fail=1 ;;
+				*)
+					echo "$bin -> $dep"
+					case "$dep" in
+					/nix/store/*|/opt/homebrew/*|/usr/local/opt/*)
+						echo "prohibited $dep"; fail=1 ;;
+					esac
+					if [ -f "$dep" ]; then
+						echo "$dep" >>"$tmp.more"
+					fi
+					;;
+				esac
+			done
+		done
+		queue=
+		if [ -f "$tmp.more" ]; then
+			queue=$(sort -u "$tmp.more" | while read -r p; do grep -qx "$p" "$tmp" || echo "$p"; done)
+			rm -f "$tmp.more"
+		fi
+	done
+	ids=$(grep -E '/lib(glib-2.0|gobject-2.0|gio-2.0|gmodule-2.0)\.' "$tmp" | sed 's|.*/lib||; s|\..*||' | sort | uniq -c)
+	echo "$ids" | awk '$1>1 { print "duplicate", $2; bad=1 } END { exit bad+0 }' || fail=1
+	if grep -q '/prefix/lib/libgio-2.0' "$tmp"; then
+		echo "historical prefix libgio"
+		fail=1
+	fi
+	exit "$fail"
+}
+
 case "${1:-}" in
 list) cmd_list ;;
+verify-closure) [ $# -eq 2 ] || die "usage: ports verify-closure <mach-o>"; cmd_verify_closure "$2" ;;
 info) [ $# -eq 2 ] || die "usage: ports info <id>"; cmd_info "$2" ;;
 graph) [ $# -eq 2 ] || die "usage: ports graph <id>"; cmd_graph "$2" ;;
 fetch) [ $# -eq 2 ] || die "usage: ports fetch <id>"; cmd_fetch "$2" ;;

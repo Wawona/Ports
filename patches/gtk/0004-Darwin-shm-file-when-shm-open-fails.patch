@@ -1,0 +1,25 @@
+diff --git a/gdk/wayland/gdkshm.c b/gdk/wayland/gdkshm.c
+index 3a081eb..e4471d5 100644
+--- a/gdk/wayland/gdkshm.c
++++ b/gdk/wayland/gdkshm.c
+@@ -89,6 +89,20 @@ open_shared_memory (void)
+             shm_unlink (name);
+           else if (errno == EEXIST)
+             continue;
++          else
++            {
++              const char *dir = g_getenv ("XDG_RUNTIME_DIR");
++              char path[1024];
++
++              if (dir == NULL || dir[0] == '\0')
++                dir = "/tmp";
++              g_snprintf (path, sizeof path, "%s/gdk-wayland-%x", dir, g_random_int ());
++              ret = open (path, O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
++              if (ret >= 0)
++                unlink (path);
++              else if (errno == EEXIST)
++                continue;
++            }
+ #endif
+         }
+     }
