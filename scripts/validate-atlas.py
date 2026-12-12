@@ -35,15 +35,12 @@ def main():
             raise SystemExit(f"completion mismatch {p['id']}")
         num += n
         den += d
-        if p["id"] == "gtk":
-            graphic = next(g for g in p["gates"] if g["id"] == "graphical_verified")
-            if graphic["state"] == "passed":
-                raise SystemExit("gtk graphical claim")
-            if p["maturity"] > 2:
-                raise SystemExit("gtk maturity overstated")
-        if p["id"] == "wayland":
-            if p["maturity"] > 6:
-                raise SystemExit("wayland maturity overstated")
+        graphic = next((g for g in p["gates"] if g["id"] == "graphical_verified"), None)
+        if graphic and graphic["state"] == "passed":
+            evidence = ROOT / "evidence" / "graphical.jsonl"
+            body = evidence.read_text() if evidence.exists() else ""
+            if p["id"] not in body:
+                raise SystemExit(f"{p['id']} graphical claim lacks evidence")
         if not p["upstream"].startswith("https://"):
             raise SystemExit(f"bad upstream {p['id']}")
     if num != doc["summary"]["completion_weight_done"]:

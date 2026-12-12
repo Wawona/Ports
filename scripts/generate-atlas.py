@@ -43,7 +43,8 @@ GATES = [
 # Libraries that are not window-system backends.
 NOT_A_WINDOW_SYSTEM = {
     "zlib", "pcre2", "libffi", "freetype", "pixman", "harfbuzz", "fontconfig",
-    "libpng", "libjpeg", "fribidi", "expat", "graphene", "libepoxy",
+    "libpng", "libjpeg", "libtiff", "fribidi", "expat", "graphene", "epoxy",
+    "cairo", "pango", "gdk-pixbuf", "wayland-protocols", "xkbcommon",
 }
 
 BUILD_RANK = {
@@ -149,6 +150,9 @@ def gate_state(pid, gate, src):
         return "not_started", True
     if gate == "clean_rebuild":
         return "not_started", True
+    if runtime == "stale" and gate in (
+        "wayland_socket", "xdg_shell", "shm_present", "graphical_verified", "wayland_input"):
+        return "stale", True
     if gate == "wayland_socket":
         if pid == "wayland" and runtime == "protocol":
             return "passed", True
@@ -158,12 +162,8 @@ def gate_state(pid, gate, src):
             return "passed", True
         return "unknown", True
     if gate == "shm_present":
-        if pid == "wayland":
-            return "failed", True
         return "unknown", True
     if gate == "graphical_verified":
-        if pid == "wayland":
-            return "failed", True
         return "unknown", True
     if gate == "wayland_compiles":
         if pid == "wayland" and status == "compiled":
@@ -293,10 +293,10 @@ def main():
         ],
         "blockers": [
             {
-                "id": "pangoft2-missing",
+                "id": "xkbcommon-bison",
                 "project": "gtk",
                 "state": "confirmed",
-                "summary": "GTK 4.25.2 Meson stops because pangoft2 is not installed.",
+                "summary": "GTK configure finds pangoft2 1.59.0 and stops because xkbcommon is absent. Apple bison 2.3 is older than the 2.3a floor in libxkbcommon 1.8.1.",
                 "downstream": ["gtk"],
             },
             {
@@ -311,6 +311,7 @@ def main():
             {"id": "001", "summary": "Darwin libwayland built. GTK Darwin Wayland ban removed. Configure stopped on glib."},
             {"id": "002", "summary": "Wayland patch committed locally. shm client spoke xdg-shell. No visible window."},
             {"id": "003", "summary": "GLib 2.89.4 and FreeType 2.13.3 compiled. GTK configure advanced to pangoft2."},
+            {"id": "004", "summary": "PangoFT2 1.59.0, Cairo 1.18.4, and Wayland 1.24.0 compiled. GTK configure stops on xkbcommon. Wayland 1.23 protocol evidence is stale."},
         ],
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)

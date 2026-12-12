@@ -3,6 +3,7 @@
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 MANIFEST="$ROOT/manifests/sources.toml"
+PREFIX="${PREFIX:-$ROOT/prefix}"
 cd "$ROOT"
 
 die() { echo "ports: $*" >&2; exit 2; }
@@ -114,7 +115,28 @@ cmd_build() {
 
 cmd_verify() {
 	require "$1"
-	die "verify is not wired for $1"
+	case "$1" in
+	pango)
+		pc=${PKG_CONFIG:-/tmp/wawona-prefix/bin/pkg-config}
+		export PKG_CONFIG_LIBDIR="${PREFIX}/lib/pkgconfig:${PREFIX}/share/pkgconfig"
+		export PKG_CONFIG_PATH=
+		for m in pango pangoft2 pangocairo; do
+			got=$("$pc" --modversion "$m") || die "$m missing"
+			[ "$got" = "1.59.0" ] || die "$m is $got, expected 1.59.0"
+			echo "ok $m $got"
+		done
+		;;
+	wayland)
+		pc=${PKG_CONFIG:-/tmp/wawona-prefix/bin/pkg-config}
+		export PKG_CONFIG_LIBDIR="${PREFIX}/lib/pkgconfig:${PREFIX}/share/pkgconfig"
+		export PKG_CONFIG_PATH=
+		got=$("$pc" --modversion wayland-client) || die "wayland-client missing"
+		echo "ok wayland-client $got"
+		;;
+	*)
+		die "verify is not wired for $1"
+		;;
+	esac
 }
 
 cmd_test() {
