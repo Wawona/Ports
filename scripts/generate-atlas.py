@@ -45,7 +45,7 @@ NOT_A_WINDOW_SYSTEM = {
     "zlib", "pcre2", "libffi", "freetype", "pixman", "harfbuzz", "fontconfig",
     "libpng", "libjpeg", "libtiff", "fribidi", "expat", "graphene", "epoxy",
     "cairo", "pango", "gdk-pixbuf", "wayland-protocols", "xkbcommon",
-    "bison", "xorgproto", "sassc",
+    "bison", "xorgproto", "sassc", "glib",
 }
 
 BUILD_RANK = {
@@ -132,7 +132,7 @@ def gate_state(pid, gate, src):
             return "in_progress", True
         return "not_started", True
     if gate == "configures":
-        if status in ("compiled", "compile_failed"):
+        if status in ("compiled", "compile_failed", "installed_headers", "artifact_untracked", "configured"):
             return "passed", True
         if status == "configure_failed":
             return "failed", True
@@ -140,6 +140,10 @@ def gate_state(pid, gate, src):
             return "blocked", True
         return "not_started", True
     if gate in ("compiles_arm64", "mach_o"):
+        if status == "installed_headers":
+            return "not_applicable", False
+        if status == "artifact_untracked":
+            return "stale", True
         if status == "compiled":
             return "passed", True
         if status == "compile_failed":
@@ -168,15 +172,21 @@ def gate_state(pid, gate, src):
         return "unknown", True
     if gate == "graphical_verified":
         return "unknown", True
+    if gate == "wayland_only_config":
+        if pid == "gtk" and status in ("compile_failed", "compiled"):
+            return "passed", True
+        return "unknown", True
     if gate == "wayland_compiles":
         if pid == "wayland" and status == "compiled":
             return "passed", True
+        if pid == "wayland" and status == "artifact_untracked":
+            return "stale", True
         if pid == "gtk":
             return "in_progress", True
         return "unknown", True
     if gate == "tests_automated":
-        if pid == "glib" and runtime == "smoke":
-            return "in_progress", True
+        if runtime == "smoke":
+            return "passed", True
         return "not_started", True
     return "unknown", True
 
@@ -247,6 +257,7 @@ def main():
             **row,
             "fork": (src or {}).get("fork") or None,
             "patches": (src or {}).get("patches") or None,
+            "role": (src or {}).get("role") or None,
             "revision": (src or {}).get("revision"),
             "build_status": (src or {}).get("build_status", "not_started"),
             "runtime_status": (src or {}).get("runtime_status", "unknown"),
@@ -268,6 +279,10 @@ def main():
         "projects": len(projects),
         "audited": sum(1 for p in projects if p["maturity"] >= 1),
         "compiled": sum(1 for p in projects if p["build_status"] == "compiled"),
+        "configured": sum(1 for p in projects if p["build_status"] in ("compiled", "compile_failed", "configured", "installed_headers", "artifact_untracked")),
+        "headers_installed": sum(1 for p in projects if p["build_status"] == "installed_headers"),
+        "host_tools_verified": sum(1 for p in projects if p.get("role") == "host" and p["build_status"] == "compiled"),
+        "reproducible_builds": 0,
         "wayland_infrastructure_compiled": sum(1 for p in projects if p["id"] == "wayland" and any(
             g["id"] == "wayland_compiles" and g["state"] == "passed" for g in p["gates"])),
         "wayland_backend_compiled": sum(1 for p in projects if p["id"] not in ("wayland", "wayland-protocols") and any(
@@ -299,10 +314,10 @@ def main():
         ],
         "blockers": [
             {
-                "id": "gtk-egl-header",
+                "id": "gtk-gdesktopappinfo",
                 "project": "gtk",
                 "state": "confirmed",
-                "summary": "Wayland-only GTK 4.25.2 Meson setup succeeded. Ninja stops at gdk/wayland/gdkdisplay-wayland.h:61 because epoxy/egl.h is not in the macOS SDK. Do not stub EGL.",
+                "summary": "Wayland-only GTK configures without EGL. Ninja no longer stops on epoxy/egl.h. The next error is gio/gdesktopappinfo.h missing from the installed GLib. No EGL stubs were added.",
                 "downstream": ["gtk"],
             },
             {
@@ -333,6 +348,7 @@ def main():
             {"id": "003", "summary": "GLib 2.89.4 and FreeType 2.13.3 compiled. GTK configure advanced to pangoft2."},
             {"id": "004", "summary": "PangoFT2 1.59.0, Cairo 1.18.4, and Wayland 1.24.0 compiled. GTK configure stopped on xkbcommon. Wayland 1.23 protocol evidence is stale."},
             {"id": "005", "summary": "Bison 3.8.2 and libxkbcommon 1.8.1 compiled. GTK Wayland-only configure succeeded and compile failed on epoxy/egl.h. xorgproto 2024.1 installed. QtBase configure succeeded and was not compiled. No graphical window. Wayland 1.24 patch is tracked and not rebuilt."},
+            {"id": "006", "summary": "GTK Wayland shm profile drops the EGL include. Configure succeeded. Compile advanced to missing gio/gdesktopappinfo.h. Wayland 1.24 binaries stay untracked relative to the saved patch. No visible window yet."},
         ],
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)

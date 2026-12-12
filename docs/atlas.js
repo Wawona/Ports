@@ -222,7 +222,7 @@ function gateCell(p, id) {
   return g.state;
 }
 
-function statusText() {
+function statusText(mode) {
   const d = state.data;
   const s = d.summary;
   const rounds = d.engineering_rounds || [];
@@ -232,15 +232,24 @@ function statusText() {
   const untouched = d.projects.length - recorded.length;
   const lines = [
     "WAWONA PORTS STATUS",
+    "Schema: " + (d.schema_version || 1),
+    "Mode: " + (mode === "full" ? "full" : "compact"),
+    "Engineering source revision: " + (d.integration_revision || "unknown"),
+    "Evidence digest: " + (d.evidence_digest || "not recorded"),
+    "Deployment revision: " + (d.deployment_revision || "not verified"),
+    "Generated: " + (d.generated_at || "unknown"),
+    "Atlas: https://wawona.github.io/Ports/",
     "Paste this into the next engineering round. Catalog rows are not ports. A native binary is not a reproducible port. Cocoa is not Wayland.",
     "",
-    "Integration: " + (d.integration_revision || "unknown"),
-    "Generated: " + (d.generated_at || "unknown"),
     "Catalogued: " + s.projects,
     "Audited: " + s.audited,
     "Compiled artifacts: " + s.compiled,
     "Wayland infrastructure compiled: " + (s.wayland_infrastructure_compiled ?? "unknown"),
     "Toolkit Wayland backends compiled: " + s.wayland_backend_compiled,
+    "Configured: " + (s.configured ?? "unknown"),
+    "Header packages installed: " + (s.headers_installed ?? "unknown"),
+    "Host tools verified: " + (s.host_tools_verified ?? "unknown"),
+    "Reproducible native builds: " + (s.reproducible_builds ?? 0),
     "Graphically verified: " + s.graphically_verified,
     "Applicable gate weight: " + s.completion_weight_done + " / " + s.completion_weight_applicable,
     "Completion: " + s.completion,
@@ -251,8 +260,9 @@ function statusText() {
   if (latest) lines.push("Round " + latest.id + " (latest): " + latest.summary);
   lines.push("Recorded builds now: " + recorded.length + ". Catalog rows with no build record: " + untouched + ".");
   lines.push("");
-  lines.push("Recorded projects");
-  for (const p of recorded.sort((a, b) => a.id.localeCompare(b.id))) {
+  const listed = mode === "full" ? d.projects : recorded;
+  lines.push(mode === "full" ? "All projects" : "Recorded projects");
+  for (const p of listed.slice().sort((a, b) => a.id.localeCompare(b.id))) {
     const cells = MATRIX_COLS.map((c) => c + "=" + gateCell(p, c)).join(" ");
     lines.push(
       "- " + p.id + " rev=" + (p.revision || "unpinned") +
@@ -285,9 +295,9 @@ function statusText() {
   return lines.join("\n");
 }
 
-async function copyStatus() {
-  const button = $("copy-status");
-  const text = statusText();
+async function copyStatus(mode) {
+  const button = mode === "full" ? $("copy-full") : $("copy-status");
+  const text = statusText(mode);
   try {
     await navigator.clipboard.writeText(text);
   } catch (err) {
@@ -320,7 +330,8 @@ dataP.then((data) => {
   $("q").addEventListener("input", () => { state.q = $("q").value; if (state.view === "map") draw(); if (state.view === "list") renderList(); if (state.view === "matrix") renderMatrix(); });
   $("color").addEventListener("change", () => { state.color = $("color").value; if (state.view === "map") draw(); });
   document.querySelectorAll("nav button[data-view]").forEach((b) => b.addEventListener("click", () => { location.hash = "#/" + b.dataset.view; }));
-  $("copy-status").addEventListener("click", () => { copyStatus(); });
+  $("copy-status").addEventListener("click", () => { copyStatus("compact"); });
+  $("copy-full").addEventListener("click", () => { copyStatus("full"); });
   $("theme").addEventListener("click", () => {
     const cur = document.documentElement.dataset.theme === "light" ? "dark" : "light";
     document.documentElement.dataset.theme = cur;

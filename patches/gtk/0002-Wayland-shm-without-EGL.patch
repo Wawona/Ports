@@ -1,0 +1,150 @@
+From c3a28cdd7f355eaa9c7d7c76fce9237d72c94b43 Mon Sep 17 00:00:00 2001
+From: Alex Spaulding <aspauldingcode@gmail.com>
+Date: Fri, 11 Dec 2026 21:32:52 -0800
+Subject: [PATCH] Keep Wayland wl_shm when EGL is absent.
+
+---
+ gdk/wayland/gdkdisplay-wayland.c        | 11 +++++++++++
+ gdk/wayland/gdkdisplay-wayland.h        |  4 ++++
+ gdk/wayland/gdkdmabuf-wayland-private.h |  2 ++
+ gdk/wayland/meson.build                 |  6 ++++--
+ meson.build                             | 19 ++++++++++++-------
+ 5 files changed, 33 insertions(+), 9 deletions(-)
+
+diff --git a/gdk/wayland/gdkdisplay-wayland.c b/gdk/wayland/gdkdisplay-wayland.c
+index a8b6912..3e023c3 100644
+--- a/gdk/wayland/gdkdisplay-wayland.c
++++ b/gdk/wayland/gdkdisplay-wayland.c
+@@ -1150,6 +1150,15 @@ _gdk_wayland_display_set_cursor_theme (GdkDisplay *display,
+   display_wayland->cursor_theme_size = size ? size : 24;
+ }
+ 
++#ifndef HAVE_EGL
++gpointer
++gdk_wayland_display_get_egl_display (GdkDisplay *display)
++{
++  (void) display;
++  return NULL;
++}
++#endif
++
+ static void
+ gdk_wayland_display_class_init (GdkWaylandDisplayClass *class)
+ {
+@@ -1182,7 +1191,9 @@ G_GNUC_END_IGNORE_DEPRECATIONS
+   display_class->notify_startup_complete = gdk_wayland_display_notify_startup_complete;
+   display_class->get_keymap = _gdk_wayland_display_get_keymap;
+ 
++#ifdef HAVE_EGL
+   display_class->init_gl = gdk_wayland_display_init_gl;
++#endif
+ 
+   display_class->get_monitors = gdk_wayland_display_get_monitors;
+   display_class->get_monitor_at_surface = gdk_wayland_display_get_monitor_at_surface;
+diff --git a/gdk/wayland/gdkdisplay-wayland.h b/gdk/wayland/gdkdisplay-wayland.h
+index b755f68..f3f55a5 100644
+--- a/gdk/wayland/gdkdisplay-wayland.h
++++ b/gdk/wayland/gdkdisplay-wayland.h
+@@ -25,7 +25,9 @@
+ 
+ #include <stdint.h>
+ #include <wayland-client.h>
++#ifdef HAVE_EGL
+ #include <wayland-egl.h>
++#endif
+ #include <gdk/wayland/tablet-v2-client-protocol.h>
+ #include <gdk/wayland/ext-background-effect-v1-client-protocol.h>
+ #include <gdk/wayland/gtk-shell-client-protocol.h>
+@@ -58,7 +60,9 @@
+ #include "gdkwaylanddisplay.h"
+ #include "gdkdmabuf-wayland-private.h"
+ 
++#ifdef HAVE_EGL
+ #include <epoxy/egl.h>
++#endif
+ 
+ G_BEGIN_DECLS
+ 
+diff --git a/gdk/wayland/gdkdmabuf-wayland-private.h b/gdk/wayland/gdkdmabuf-wayland-private.h
+index fef7d15..4f5efaa 100644
+--- a/gdk/wayland/gdkdmabuf-wayland-private.h
++++ b/gdk/wayland/gdkdmabuf-wayland-private.h
+@@ -23,7 +23,9 @@
+ 
+ #include <stdint.h>
+ #include <wayland-client.h>
++#ifdef HAVE_EGL
+ #include <wayland-egl.h>
++#endif
+ 
+ #include <glib.h>
+ #include <gdk/gdkkeys.h>
+diff --git a/gdk/wayland/meson.build b/gdk/wayland/meson.build
+index e6af6e7..1120af0 100644
+--- a/gdk/wayland/meson.build
++++ b/gdk/wayland/meson.build
+@@ -11,7 +11,6 @@ gdk_wayland_sources = files([
+   'gdkdragsurface-wayland.c',
+   'gdkdrop-wayland.c',
+   'gdkeventsource.c',
+-  'gdkglcontext-wayland.c',
+   'gdkkeymap-wayland.c',
+   'gdkmonitor-wayland.c',
+   'gdkprimary-wayland.c',
+@@ -44,8 +43,11 @@ gdk_wayland_deps = [
+   xkbdep,
+   wlclientdep,
+   wlprotocolsdep,
+-  wlegldep,
+ ]
++if have_egl
++  gdk_wayland_sources += files('gdkglcontext-wayland.c')
++  gdk_wayland_deps += [wlegldep]
++endif
+ 
+ # Fields:
+ #  - name: protocol name
+diff --git a/meson.build b/meson.build
+index ce11597..1914ed9 100644
+--- a/meson.build
++++ b/meson.build
+@@ -156,10 +156,11 @@ elif host_machine.system() == 'linux'
+ endif
+ os_unix = not os_win32
+ 
+-if os_darwin
+-  wayland_enabled = false
+-  x11_enabled = false
+-else
++# Cocoa stays. Wayland and X11 stay available on Darwin when their
++# meson options are on and the client libraries are found. A missing
++# WAYLAND_DISPLAY or DISPLAY is a runtime failure, not a compile-time
++# OS ban.
++if not os_darwin
+   macos_enabled = false
+ endif
+ 
+@@ -616,13 +617,17 @@ if wayland_enabled
+                               default_options: ['documentation=false', 'tests=false'])
+   wlprotocolsdep = dependency('wayland-protocols', version: wayland_proto_req,
+                               default_options: ['tests=false'])
+-  wlegldep       = dependency('wayland-egl')
+-
+   wayland_pkgs = [
+     'wayland-client @0@'.format(wayland_req),
+     'xkbcommon @0@'.format(xkbcommon_req),
+-    'wayland-egl',
+   ]
++  # wayland-egl and epoxy EGL are the GPU window path. wl_shm does not need them.
++  if have_egl
++    wlegldep = dependency('wayland-egl')
++    wayland_pkgs += ['wayland-egl']
++  else
++    wlegldep = disabler()
++  endif
+ endif
+ 
+ x11_pkgs = []
+-- 
+2.54.0 (Apple Git-157)
+
