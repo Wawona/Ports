@@ -59,6 +59,15 @@ mkdir -p "$BUILD"
 	-L"$STAGING/lib" -L"$ILAND_LIB" -L"$ANGLE_LIB_DIR" \
 	-lwayland-client -lEGL -lGLESv2 \
 	-Wl,-rpath,"$ILAND_LIB" -Wl,-rpath,"$STAGING/lib" -Wl,-rpath,"$ANGLE_LIB_DIR"
+# ANGLE libEGL is the Cocoa window path. The probe must resolve iLand's.
+if otool -L "$BUILD/wayland-egl-present-probe" | grep -q 'angle-.*/lib/libEGL.dylib'; then
+	echo "ports wayland-egl-present: probe linked ANGLE libEGL" >&2
+	exit 1
+fi
+if ! otool -L "$BUILD/wayland-egl-present-probe" | grep -q '@rpath/libEGL.dylib'; then
+	echo "ports wayland-egl-present: probe did not link iLand libEGL" >&2
+	exit 1
+fi
 
 RUNTIME="${WAWONA_EGL_RUNTIME:-/tmp/wawona-egl-probe-$$}"
 mkdir -p "$RUNTIME"
