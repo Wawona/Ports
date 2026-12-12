@@ -1,0 +1,11 @@
+[[patch]]
+id = "gtk-darwin-wayland-x11"
+project = "gtk"
+upstream_revision = "98775b29819c967307feb346c32369ee69d0783b"
+file = "0001-Allow-Wayland-and-X11-to-configure-on-Darwin.patch"
+purpose = "Let the Wayland and X11 backends configure on Darwin. Keep the Cocoa backend."
+author = "Alex Spaulding <aspauldingcode@gmail.com>"
+profiles = "darwin-multi-backend"
+integrity = "a884875d588ee9680ae16af9c0d858b50d502be925b80e25b8a4c6b6b1ad8ca9"
+upstream_status = "not submitted"
+verification = "Applies cleanly on 98775b. Equals integration 7099121 except .github/FUNDING.yml, which stays out of the portability series. GTK configure still stops on xkbcommon."

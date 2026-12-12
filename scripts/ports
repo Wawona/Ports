@@ -77,12 +77,37 @@ cmd_fetch() {
 	method=$(field "$1" method)
 	case "$method" in
 	submodule)
-		path=$(field "$1" path)
+		die "$1 still uses a submodule. Ports no longer fetches retired toolkit forks."
+		;;
+	git)
+		url=$(field "$1" upstream)
 		rev=$(field "$1" revision)
-		[ -n "$path" ] || die "$1 has no submodule path"
-		git submodule update --init -- "$path"
-		got=$(git -C "$path" rev-parse HEAD)
-		[ "$got" = "$rev" ] || die "$path HEAD $got != manifest $rev"
+		[ -n "$url" ] && [ -n "$rev" ] || die "$1 missing upstream or revision"
+		case "$url" in
+		*github.com/Wawona/gtk*|*github.com/Wawona/qtbase*|*github.com/Wawona/qtwayland*|*github.com/Wawona/qtdeclarative*)
+			die "$1 upstream still points at a retired fork"
+			;;
+		esac
+		dest="$ROOT/cache/src/$1"
+		mkdir -p "$ROOT/cache/src"
+		if [ ! -d "$dest/.git" ]; then
+			git init -q "$dest"
+			git -C "$dest" remote add origin "$url"
+		fi
+		git -C "$dest" fetch --depth 1 origin "$rev"
+		git -C "$dest" checkout -q --detach --force FETCH_HEAD
+		git -C "$dest" reset -q --hard FETCH_HEAD
+		git -C "$dest" clean -qfd
+		got=$(git -C "$dest" rev-parse HEAD)
+		[ "$got" = "$rev" ] || die "$1 fetched $got, manifest wants $rev"
+		patchdir=$(field "$1" patches)
+		if [ -n "$patchdir" ]; then
+			for p in "$ROOT/$patchdir"/*.patch "$ROOT/$patchdir"; do
+				[ -f "$p" ] || continue
+				git -C "$dest" apply --check "$p" || die "patch does not apply: $p"
+				git -C "$dest" apply "$p" || die "patch failed: $p"
+			done
+		fi
 		echo "fetched $1 at $got"
 		;;
 	tarball)
@@ -151,14 +176,18 @@ cmd_status() {
 		method=$(field "$id" method)
 		rev=$(field "$id" revision)
 		if [ "$method" = submodule ]; then
-			path=$(field "$id" path)
-			link=$(git rev-parse ":$path" 2>/dev/null || echo MISSING)
-			if [ "$link" = "$rev" ]; then
-				echo "ok   $id $path $rev"
-			else
-				echo "FAIL $id gitlink=$link manifest=$rev"
+			echo "FAIL $id submodule method is retired"
+			fail=1
+		elif [ "$method" = git ]; then
+			case "$(field "$id" upstream)" in
+			*github.com/Wawona/gtk*|*github.com/Wawona/qtbase*|*github.com/Wawona/qtwayland*|*github.com/Wawona/qtdeclarative*)
+				echo "FAIL $id upstream is a retired fork"
 				fail=1
-			fi
+				;;
+			*)
+				echo "ok   $id git $rev"
+				;;
+			esac
 		else
 			echo "ok   $id $method $rev"
 		fi

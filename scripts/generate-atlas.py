@@ -243,6 +243,7 @@ def main():
         projects.append({
             **row,
             "fork": (src or {}).get("fork") or None,
+            "patches": (src or {}).get("patches") or None,
             "revision": (src or {}).get("revision"),
             "build_status": (src or {}).get("build_status", "not_started"),
             "runtime_status": (src or {}).get("runtime_status", "unknown"),

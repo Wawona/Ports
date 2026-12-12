@@ -136,7 +136,7 @@ function detail() {
     <p>L${p.maturity}. Completion ${p.completed_weight}/${p.applicable_weight} applicable gate weight.
     Build ${p.build_status}. Runtime ${p.runtime_status}.</p>
     <p><a href="${p.upstream}">Upstream</a>
-    ${p.fork ? `<a href="${p.fork}">Fork</a>` : "No fork."}
+    ${p.patches ? "Patches " + p.patches : "No portability patch."}
     ${p.revision ? "Revision " + p.revision : "Revision not pinned."}</p>
     <p>${p.category} / ${p.family} / ${p.language}</p>
     <p>Depends: ${p.depends.join(", ") || "none recorded"}</p>

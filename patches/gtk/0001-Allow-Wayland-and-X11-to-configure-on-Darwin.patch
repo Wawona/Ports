@@ -1,0 +1,33 @@
+From 7099121ea225e7171660c4ca2dcff65d3528d247 Mon Sep 17 00:00:00 2001
+From: Alex Spaulding <aspauldingcode@gmail.com>
+Date: Fri, 11 Dec 2026 20:07:14 -0800
+Subject: [PATCH] Allow Wayland and X11 to configure on Darwin.
+
+Keep the Cocoa backend. Stop forcing those backends off because the host is macOS. Runtime still needs a Wayland or X11 display.
+---
+ meson.build | 9 +++++----
+ 1 file changed, 5 insertions(+), 4 deletions(-)
+
+diff --git a/meson.build b/meson.build
+index ce11597f78..874c993252 100644
+--- a/meson.build
++++ b/meson.build
+@@ -156,10 +156,11 @@ elif host_machine.system() == 'linux'
+ endif
+ os_unix = not os_win32
+ 
+-if os_darwin
+-  wayland_enabled = false
+-  x11_enabled = false
+-else
++# Cocoa stays. Wayland and X11 stay available on Darwin when their
++# meson options are on and the client libraries are found. A missing
++# WAYLAND_DISPLAY or DISPLAY is a runtime failure, not a compile-time
++# OS ban.
++if not os_darwin
+   macos_enabled = false
+ endif
+ 
+-- 
+2.54.0 (Apple Git-157)
+
