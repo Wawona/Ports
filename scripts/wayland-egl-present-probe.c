@@ -117,7 +117,7 @@ static const struct xdg_toplevel_listener toplevel_listener = { toplevel_configu
 
 static int init_wayland(void)
 {
-	const int w = 320, h = 200;
+	const int w = 321, h = 201;
 	gl.width = w;
 	gl.height = h;
 
@@ -226,23 +226,44 @@ static int init_egl(void)
 	return 0;
 }
 
+static void clear_box(int x, int y, int w, int h, unsigned char r, unsigned char g,
+		      unsigned char b, unsigned char a)
+{
+	glEnable(GL_SCISSOR_TEST);
+	glScissor(x, y, w, h);
+	glClearColor(r / 255.f, g / 255.f, b / 255.f, a / 255.f);
+	glClear(GL_COLOR_BUFFER_BIT);
+}
+
 static void draw_asymmetric_frame(int frame)
 {
-	float t = (float)(frame % 4);
-	float r = (t == 0) ? 1.f : (t == 1) ? 0.2f : (t == 2) ? 0.1f : 0.9f;
-	float g = (t == 1) ? 1.f : 0.15f;
-	float b = (t == 2) ? 1.f : 0.25f;
+	unsigned char base = frame == 0 ? 30 : 90;
+	unsigned char k = (unsigned char)(frame * 15);
 	glViewport(0, 0, gl.width, gl.height);
-	glClearColor(r, g, b, 1.f);
+	glDisable(GL_SCISSOR_TEST);
+	glClearColor(base / 255.f, (base + 10) / 255.f, (base + 20) / 255.f, 1.f);
 	glClear(GL_COLOR_BUFFER_BIT);
-	/* Full-height halves. Import checks storage (0,0) and the last texel,
-	 * which is the right edge on every row, not a 4x4 GL bottom corner. */
-	glEnable(GL_SCISSOR_TEST);
-	glScissor(gl.width / 2, 0, gl.width - gl.width / 2, gl.height);
-	glClearColor(b, r, g, 1.f);
-	glClear(GL_COLOR_BUFFER_BIT);
+	clear_box(0, gl.height - 30, 40, 30, 200, 10 + k, 10, 255);
+	clear_box(gl.width - 40, gl.height - 30, 40, 30, 10, 200, 10 + k, 255);
+	clear_box(0, 0, 40, 30, 10, 10, 200 - k, 255);
+	clear_box(gl.width - 40, 0, 40, 30, 200, 200 - k, 10, 255);
+	clear_box(gl.width / 2 - 7, gl.height / 2 - 5, 15, 11, 255 - k, 0, 128, 255);
+	clear_box(17, 70, 3, 41, k, 255, 255, 128);
 	glDisable(GL_SCISSOR_TEST);
 	glFinish();
+}
+
+static void dump_gl(const char *tag)
+{
+	int xs[6] = {2, gl.width - 3, 2, gl.width - 3, gl.width / 2, 18};
+	int ys[6] = {gl.height - 3, gl.height - 3, 2, 2, gl.height / 2, 80};
+	const char *names[6] = {"tl", "tr", "bl", "br", "mid", "bar"};
+	for (int i = 0; i < 6; i++) {
+		unsigned char p[4];
+		glReadPixels(xs[i], ys[i], 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, p);
+		printf("probe %s %s %d,%d rgba %u %u %u %u\n", tag, names[i], xs[i], ys[i],
+		       p[0], p[1], p[2], p[3]);
+	}
 }
 
 static int read_corner_rgba(int x, int y, unsigned char out[4])
@@ -255,6 +276,7 @@ static int run_frames(int count)
 {
 	for (int i = 0; i < count; i++) {
 		draw_asymmetric_frame(i);
+		dump_gl(i == 0 ? "frame0" : "frame1");
 		if (!eglSwapBuffers(gl.display, gl.surface)) {
 			fprintf(stderr, "FAIL eglSwapBuffers frame %d %#x\n", i, eglGetError());
 			return -1;
@@ -274,21 +296,33 @@ static int run_frames(int count)
 	return 0;
 }
 
+static int expect_rgba(int x, int y, unsigned char r, unsigned char g, unsigned char b,
+		       unsigned char a, const char *name)
+{
+	unsigned char p[4];
+	read_corner_rgba(x, y, p);
+	printf("expect %s %d,%d rgba %u %u %u %u\n", name, x, y, p[0], p[1], p[2], p[3]);
+	if (p[0] != r || p[1] != g || p[2] != b || p[3] != a) {
+		fprintf(stderr, "FAIL %s got %u %u %u %u want %u %u %u %u\n", name, p[0], p[1],
+			p[2], p[3], r, g, b, a);
+		return -1;
+	}
+	return 0;
+}
+
 static int verify_pixels(void)
 {
-	unsigned char tl[4], br[4];
-	read_corner_rgba(2, gl.height / 2, tl);
-	read_corner_rgba(gl.width - 3, gl.height / 2, br);
-	printf("pixel_tl_rgba %u %u %u %u\n", tl[0], tl[1], tl[2], tl[3]);
-	printf("pixel_br_rgba %u %u %u %u\n", br[0], br[1], br[2], br[3]);
-	if (tl[3] < 200 || br[3] < 200) {
-		fprintf(stderr, "FAIL readback alpha\n");
+	/* Last submitted frame is frame 1. Mid-edge pixels are background. */
+	int bad = 0;
+	bad |= expect_rgba(2, gl.height - 3, 200, 25, 10, 255, "tl");
+	bad |= expect_rgba(gl.width - 3, gl.height - 3, 10, 200, 25, 255, "tr");
+	bad |= expect_rgba(2, 2, 10, 10, 185, 255, "bl");
+	bad |= expect_rgba(gl.width - 3, 2, 200, 185, 10, 255, "br");
+	bad |= expect_rgba(gl.width / 2, gl.height / 2, 240, 0, 128, 255, "mid");
+	bad |= expect_rgba(18, 80, 15, 255, 255, 128, "bar");
+	bad |= expect_rgba(100, 100, 90, 100, 110, 255, "bg");
+	if (bad)
 		return -1;
-	}
-	if (tl[0] == br[0] && tl[1] == br[1] && tl[2] == br[2]) {
-		fprintf(stderr, "FAIL asymmetric pattern collapsed\n");
-		return -1;
-	}
 	ok_line("asymmetric_readback");
 	return 0;
 }
@@ -330,7 +364,7 @@ int main(void)
 		teardown();
 		return 1;
 	}
-	if (run_frames(3) != 0 || verify_pixels() != 0) {
+	if (run_frames(2) != 0 || verify_pixels() != 0) {
 		teardown();
 		return 1;
 	}
