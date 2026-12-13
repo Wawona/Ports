@@ -90,7 +90,10 @@ build_one() {
 		-Dcompat-rules=true -Dxorg-rules-symlinks=true
 	"$WORK/tools/ninja" -C "$WORK/xkbc" -j"$JOBS"
 	"$WORK/tools/ninja" -C "$WORK/xkbc" install
+	# xkeyboard-config's X11 symlink is absolute. A copied prefix must still resolve.
+	ln -sfn ../xkeyboard-config-2 "$dest/share/X11/xkb"
 	tar -xzf "$CACHE/libxkbcommon-1.13.2.tar.gz" -C "$WORK"
+	patch -d "$WORK/libxkbcommon-xkbcommon-1.13.2" -p1 < "$ROOT/patches/libxkbcommon/darwin-relocatable-xkb-root.patch"
 	$MESON setup "$WORK/xkb" "$WORK/libxkbcommon-xkbcommon-1.13.2" --prefix="$dest" \
 		-Denable-tools=false \
 		-Denable-x11=false \

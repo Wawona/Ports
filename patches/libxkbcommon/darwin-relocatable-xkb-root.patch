@@ -1,0 +1,96 @@
+--- a/src/context.c
++++ b/src/context.c
+@@ -13,6 +13,12 @@
+ #include <string.h>
+ #include <sys/types.h>
+ #include <sys/stat.h>
++#include <stdio.h>
++#include <limits.h>
++#if defined(__APPLE__)
++#include <dlfcn.h>
++#include <stdlib.h>
++#endif
+ 
+ #if HAVE_XKB_EXTENSIONS_DIRECTORIES
+     #include <limits.h>
+@@ -225,6 +231,48 @@
+ }
+ #endif
+ 
++#if defined(__APPLE__)
++static int
++wwn_xkb_has_evdev(const char *root)
++{
++    char path[PATH_MAX];
++    struct stat st;
++    int n;
++
++    if (!root || root[0] == '\0')
++        return 0;
++    n = snprintf(path, sizeof path, "%s/keycodes/evdev", root);
++    if (n <= 0 || (size_t) n >= sizeof path)
++        return 0;
++    return stat(path, &st) == 0 && S_ISREG(st.st_mode);
++}
++
++/* Data shipped beside the library: prefix/lib/libxkbcommon -> prefix/share/X11/xkb. */
++static int
++wwn_dylib_xkb_root(char *out, size_t out_len)
++{
++    Dl_info info;
++    char real[PATH_MAX];
++    char *slash;
++    int n;
++
++    if (dladdr((void *) &xkb_context_include_path_append_default, &info) == 0)
++        return 0;
++    if (!info.dli_fname || !realpath(info.dli_fname, real))
++        return 0;
++    slash = strrchr(real, '/');
++    if (!slash)
++        return 0;
++    *slash = '\0';
++    slash = strrchr(real, '/');
++    if (!slash)
++        return 0;
++    *slash = '\0';
++    n = snprintf(out, out_len, "%s/share/X11/xkb", real);
++    return n > 0 && (size_t) n < out_len && wwn_xkb_has_evdev(out);
++}
++#endif
++
+ const char *
+ xkb_context_include_path_get_system_path(struct xkb_context *ctx)
+ {
+@@ -314,7 +362,30 @@
+ #endif
+ 
+     /* Canonical XKB root */
+-    const char * const root = xkb_context_include_path_get_system_path(ctx);
++    const char * const configured = xkb_context_include_path_get_system_path(ctx);
++    const char *root = configured;
++#if defined(__APPLE__)
++    char dylib_root[PATH_MAX];
++    const char * const env_root = xkb_context_getenv(ctx, "XKB_CONFIG_ROOT");
++    /*
++     * A complete explicit XKB_CONFIG_ROOT wins. An empty value stays empty.
++     * Otherwise use xkeyboard-config installed next to this dylib, then the
++     * compiled-in path. A path without keycodes/evdev is not a usable root.
++     * There is no minimal keymap substitute.
++     */
++    if (env_root && env_root[0] == '\0') {
++        root = env_root;
++    } else if (env_root && wwn_xkb_has_evdev(env_root)) {
++        root = env_root;
++    } else if (wwn_dylib_xkb_root(dylib_root, sizeof dylib_root)) {
++        if (env_root && env_root[0] != '\0') {
++            log_warn(ctx, XKB_LOG_MESSAGE_NO_ID,
++                     "XKB root \"%s\" has no keycodes/evdev; using \"%s\"\n",
++                     env_root, dylib_root);
++        }
++        root = dylib_root;
++    }
++#endif
+     const bool has_root = context_include_path_append(ctx, root);
+     ret |= has_root;
+ 

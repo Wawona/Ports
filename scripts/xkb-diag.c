@@ -4,7 +4,7 @@
 #include <xkbcommon/xkbcommon.h>
 #include <mach-o/dyld.h>
 
-static int one_layout(struct xkb_context *ctx, const char *layout) {
+static int one_layout(struct xkb_context *ctx, const char *layout, xkb_keysym_t expect) {
     struct xkb_rule_names names = {
         .rules = "evdev",
         .model = "pc105",
@@ -22,10 +22,10 @@ static int one_layout(struct xkb_context *ctx, const char *layout) {
         return 1;
     }
     xkb_keysym_t sym = xkb_state_key_get_one_sym(state, 38);
-    printf("layout %s state %u\n", layout, sym);
+    printf("layout %s sym %#x\n", layout, sym);
     xkb_state_unref(state);
     xkb_keymap_unref(keymap);
-    return sym == XKB_KEY_NoSymbol;
+    return sym != expect;
 }
 
 int main(void) {
@@ -50,10 +50,10 @@ int main(void) {
             return 0;
         }
     }
-    int failed = one_layout(ctx, "us");
+    int failed = one_layout(ctx, "us", XKB_KEY_a);
     if (!expect_fail) {
-        failed |= one_layout(ctx, "de");
-        failed |= one_layout(ctx, "fr");
+        failed |= one_layout(ctx, "de", XKB_KEY_a);
+        failed |= one_layout(ctx, "fr", XKB_KEY_q);
     }
     xkb_context_unref(ctx);
     if (expect_fail) {
