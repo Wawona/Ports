@@ -235,6 +235,13 @@ static void draw_asymmetric_frame(int frame)
 	glViewport(0, 0, gl.width, gl.height);
 	glClearColor(r, g, b, 1.f);
 	glClear(GL_COLOR_BUFFER_BIT);
+	/* Full-height halves. Import checks storage (0,0) and the last texel,
+	 * which is the right edge on every row, not a 4x4 GL bottom corner. */
+	glEnable(GL_SCISSOR_TEST);
+	glScissor(gl.width / 2, 0, gl.width - gl.width / 2, gl.height);
+	glClearColor(b, r, g, 1.f);
+	glClear(GL_COLOR_BUFFER_BIT);
+	glDisable(GL_SCISSOR_TEST);
 	glFinish();
 }
 
@@ -270,8 +277,8 @@ static int run_frames(int count)
 static int verify_pixels(void)
 {
 	unsigned char tl[4], br[4];
-	read_corner_rgba(2, gl.height - 3, tl);
-	read_corner_rgba(gl.width - 3, 2, br);
+	read_corner_rgba(2, gl.height / 2, tl);
+	read_corner_rgba(gl.width - 3, gl.height / 2, br);
 	printf("pixel_tl_rgba %u %u %u %u\n", tl[0], tl[1], tl[2], tl[3]);
 	printf("pixel_br_rgba %u %u %u %u\n", br[0], br[1], br[2], br[3]);
 	if (tl[3] < 200 || br[3] < 200) {
