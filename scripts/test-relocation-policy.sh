@@ -84,4 +84,77 @@ if ports_apply_series "$series" "$tmp"; then
 fi
 echo "unpinned series rejected"
 
+mkdir -p "$tmp/lib/QtCore.framework/Versions/A"
+: >"$tmp/lib/QtCore.framework/Versions/A/QtCore"
+cat >"$tmp/fw.dump" <<EOF
+ROOT $tmp
+BIN $tmp/bin/app
+LOAD @rpath/QtCore.framework/Versions/A/QtCore
+LOAD /usr/lib/libSystem.B.dylib
+EOF
+"$ROOT/scripts/verify-relocatable-closure.sh" --dump "$tmp/fw.dump"
+echo "framework layout ok"
+
+cat >"$tmp/miss.dump" <<EOF
+ROOT $tmp
+BIN $tmp/lib/liba.dylib
+LOAD @rpath/no-such.dylib
+EOF
+if "$ROOT/scripts/verify-relocatable-closure.sh" --dump "$tmp/miss.dump"; then
+	echo "missing @rpath was accepted" >&2
+	exit 1
+fi
+cat >"$tmp/esc.dump" <<EOF
+ROOT $tmp
+BIN $tmp/lib/liba.dylib
+LOAD @loader_path/../../outside.dylib
+EOF
+if "$ROOT/scripts/verify-relocatable-closure.sh" --dump "$tmp/esc.dump"; then
+	echo "loader escape was accepted" >&2
+	exit 1
+fi
+cat >"$tmp/exe.dump" <<EOF
+ROOT $tmp
+BIN $tmp/bin/app
+LOAD @executable_path/missing.dylib
+EOF
+if "$ROOT/scripts/verify-relocatable-closure.sh" --dump "$tmp/exe.dump"; then
+	echo "unresolved executable_path was accepted" >&2
+	exit 1
+fi
+cat >"$tmp/rp.dump" <<EOF
+ROOT $tmp
+BIN $tmp/lib/liba.dylib
+RPATH /Users/nowhere/lib
+LOAD /usr/lib/libSystem.B.dylib
+EOF
+if "$ROOT/scripts/verify-relocatable-closure.sh" --dump "$tmp/rp.dump"; then
+	echo "absolute rpath was accepted" >&2
+	exit 1
+fi
+ln -s /outside/liba.dylib "$tmp/lib/escaped.dylib"
+cat >"$tmp/link.dump" <<EOF
+ROOT $tmp
+BIN $tmp/lib/liba.dylib
+LINK $tmp/lib/escaped.dylib -> /outside/liba.dylib
+LOAD /usr/lib/libSystem.B.dylib
+EOF
+if "$ROOT/scripts/verify-relocatable-closure.sh" --dump "$tmp/link.dump"; then
+	echo "symlink escape was accepted" >&2
+	exit 1
+fi
+mkdir -p "$tmp/pc/share/pkgconfig" "$tmp/pc/lib/nested/pkgconfig"
+printf 'prefix=/old\n' >"$tmp/pc/share/pkgconfig/s.pc"
+printf 'prefix=/old\n' >"$tmp/pc/lib/nested/pkgconfig/n.pc"
+ports_relativize_pc "$tmp/pc"
+grep -q 'prefix=${pcfiledir}/../..' "$tmp/pc/share/pkgconfig/s.pc"
+grep -q 'prefix=${pcfiledir}/../../..' "$tmp/pc/lib/nested/pkgconfig/n.pc"
+echo "nested pc ok"
+
+id1=$(ports_macho_id "$tmp" "$tmp/lib/QtCore.framework/Versions/A/QtCore")
+[ "$id1" = "@rpath/QtCore.framework/Versions/A/QtCore" ]
+id2=$(ports_macho_id "$tmp" "$tmp/lib/libb.dylib")
+[ "$id2" = "@rpath/libb.dylib" ]
+echo "macho id ok"
+
 echo "relocation policy tests passed"

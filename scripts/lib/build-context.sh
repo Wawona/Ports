@@ -82,16 +82,46 @@ ports_apply_series() {
 }
 
 # Rewrite pkg-config prefix to ${pcfiledir}/../.. so the file survives a prefix move.
+# Depth is the real directory distance from the .pc file back to the prefix.
+# lib/pkgconfig and share/pkgconfig are both ../.. . A deeper tree gets more "..".
 ports_relativize_pc() {
 	prefix=$1
+	prefix=$(CDPATH= cd -- "$prefix" && pwd)
 	find "$prefix" -name '*.pc' -type f 2>/dev/null | while read -r pc; do
-		awk '
+		dir=$(dirname "$pc")
+		ups=
+		walk=$dir
+		while [ "$walk" != "$prefix" ] && [ "$walk" != / ]; do
+			ups=${ups}../
+			walk=$(dirname "$walk")
+		done
+		[ "$walk" = "$prefix" ] || { echo "ports: $pc is outside $prefix" >&2; exit 2; }
+		ups=${ups%/}
+		awk -v ups="$ups" '
 			BEGIN { done=0 }
-			/^prefix=/ && done==0 { print "prefix=${pcfiledir}/../.."; done=1; next }
+			/^prefix=/ && done==0 { print "prefix=${pcfiledir}/" ups; done=1; next }
 			{ print }
 		' "$pc" >"$pc.tmp"
 		mv "$pc.tmp" "$pc"
 	done
+}
+
+ports_macho_id() {
+	prefix=$1
+	lib=$2
+	case "$lib" in
+	*.framework/*)
+		rest=${lib#*"$(basename "${lib%%.framework/*}").framework"}
+		echo "@rpath/$(basename "${lib%%.framework/*}").framework${rest}"
+		;;
+	"$prefix"/lib/*)
+		base=$(basename "$lib")
+		echo "@rpath/$base"
+		;;
+	*)
+		echo "@rpath/$(basename "$lib")"
+		;;
+	esac
 }
 
 # Point dylib ids and in-prefix loads at @rpath. Ad-hoc sign after the rewrite.
@@ -105,17 +135,28 @@ ports_relocate_prefix() {
 ports_relocate_one() {
 	prefix=$1
 	lib=$2
-	base=$(basename "$lib")
-	install_name_tool -id "@rpath/$base" "$lib" || return 2
+	# Symlinks stay. Rewriting them would change the link target.
+	[ -L "$lib" ] && return 0
+	want=$(ports_macho_id "$prefix" "$lib")
+	have=$(otool -D "$lib" 2>/dev/null | awk 'NR==2 { print $1 }')
+	changed=0
+	if [ "$have" != "$want" ]; then
+		install_name_tool -id "$want" "$lib" || return 2
+		changed=1
+	fi
 	otool -L "$lib" | awk 'NR>1 { print $1 }' | while read -r dep; do
 		case "$dep" in
+		/usr/lib/*|/System/*) ;;
 		"$prefix"/*)
-			install_name_tool -change "$dep" "@rpath/$(basename "$dep")" "$lib" || exit 2
+			install_name_tool -change "$dep" "$(ports_macho_id "$prefix" "$dep")" "$lib" || exit 2
 			;;
 		esac
 	done
 	if ! otool -l "$lib" | awk '/cmd LC_RPATH/{p=1} p && /path /{print; p=0}' | grep -q '@loader_path'; then
 		install_name_tool -add_rpath @loader_path "$lib" || return 2
+		changed=1
 	fi
-	codesign -s - -f "$lib" >/dev/null
+	if [ "$changed" = 1 ] || ! codesign -v "$lib" >/dev/null 2>&1; then
+		codesign -s - -f "$lib" >/dev/null
+	fi
 }
