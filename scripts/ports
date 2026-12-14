@@ -264,6 +264,7 @@ cmd_verify_closure() {
 case "${1:-}" in
 list) cmd_list ;;
 verify-closure) [ $# -eq 2 ] || die "usage: ports verify-closure <mach-o>"; cmd_verify_closure "$2" ;;
+verify-relocatable) shift; "$ROOT/scripts/verify-relocatable-closure.sh" "$@" ;;
 info) [ $# -eq 2 ] || die "usage: ports info <id>"; cmd_info "$2" ;;
 graph) [ $# -eq 2 ] || die "usage: ports graph <id>"; cmd_graph "$2" ;;
 fetch) [ $# -eq 2 ] || die "usage: ports fetch <id>"; cmd_fetch "$2" ;;
@@ -271,5 +272,5 @@ build) [ $# -eq 2 ] || die "usage: ports build <id>"; cmd_build "$2" ;;
 verify) [ $# -eq 2 ] || die "usage: ports verify <id>"; cmd_verify "$2" ;;
 test) [ $# -eq 2 ] || die "usage: ports test <id>"; cmd_test "$2" ;;
 status) cmd_status ;;
-*) die "usage: ports list|info|graph|fetch|build|verify|test|status" ;;
+*) die "usage: ports list|info|graph|fetch|build|verify|test|status|verify-closure|verify-relocatable" ;;
 esac

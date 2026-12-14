@@ -5,9 +5,15 @@
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
 MANIFEST="$ROOT/manifests/sources.toml"
-STAGING="$ROOT/staging"
-BUILD="$ROOT/build/r7-wayland-1.24.0"
-WORKDIR="$ROOT/cache/wayland-1.24.0-src"
+# shellcheck disable=SC1091
+. "$ROOT/scripts/lib/build-context.sh"
+PORTS_PREFIX=${PORTS_PREFIX:-$ROOT/prefixes/wayland-1.24.0}
+PORTS_BUILD=${PORTS_BUILD:-$ROOT/build/wayland-1.24.0}
+PORTS_SRC_WORK=${PORTS_SRC_WORK:-$ROOT/cache/work/wayland-1.24.0}
+ports_build_context "$ROOT"
+STAGING=$PORTS_PREFIX
+BUILD=$PORTS_BUILD
+WORKDIR=$PORTS_SRC_WORK
 TARBALL="$ROOT/cache/wayland-1.24.0.tar.xz"
 URL="https://gitlab.freedesktop.org/wayland/wayland/-/releases/1.24.0/downloads/wayland-1.24.0.tar.xz"
 SHA=82892487a01ad67b334eca83b54317a7c86a03a89cfadacfef5211f11a5d0536
@@ -23,7 +29,7 @@ field() {
 	' "$MANIFEST"
 }
 
-[ -d "$STAGING/lib" ] || { echo "ports: staging missing; build epoll-shim first" >&2; exit 2; }
+[ -f "$STAGING/lib/pkgconfig/epoll-shim.pc" ] || { echo "ports: build epoll-shim into $STAGING first" >&2; exit 2; }
 [ -f "$PATCHDIR/0001-Darwin-portability-for-Wayland-1.24.0.patch" ] || {
 	echo "ports: missing Darwin patch" >&2
 	exit 2
@@ -39,23 +45,16 @@ got=$(shasum -a 256 "$TARBALL" | awk '{print $1}')
 rm -rf "$WORKDIR"
 mkdir -p "$WORKDIR"
 tar -xJf "$TARBALL" -C "$WORKDIR" --strip-components=1
-for p in "$PATCHDIR"/*.patch; do
-	[ -f "$p" ] || continue
-	patch -p1 -d "$WORKDIR" --forward -i "$p"
-done
+ports_apply_series "$PATCHDIR" "$WORKDIR"
 echo "wayland source tree: $(shasum -a 256 "$WORKDIR/meson.build" | awk '{print $1}')"
 
-export PATH="/tmp/wawona-meson-venv/bin:/tmp/wawona-prefix/bin:${PATH:-}"
-SDK=$(xcrun --sdk macosx --show-sdk-path)
-CC=$(xcrun --sdk macosx --find clang)
-export PKG_CONFIG_LIBDIR="$STAGING/lib/pkgconfig"
-export PKG_CONFIG_PATH=
+command -v meson >/dev/null || { echo "ports: meson not on PATH; set PORTS_HOST_TOOLS" >&2; exit 2; }
+SDK=$PORTS_SDK
+CC=$PORTS_CC
 if ! pkg-config --exists libffi; then
-	echo "ports: build libffi into staging first (./scripts/ports build libffi)" >&2
+	echo "ports: build libffi into $STAGING first" >&2
 	exit 2
 fi
-export CFLAGS="-isysroot $SDK ${CFLAGS:-}"
-export LDFLAGS="-isysroot $SDK -L$STAGING/lib -Wl,-rpath,$STAGING/lib ${LDFLAGS:-}"
 
 rm -rf "$BUILD"
 FFI_INC=$(pkg-config --variable=includedir libffi)
@@ -68,6 +67,8 @@ meson setup "$BUILD" "$WORKDIR" \
   -Dc_args="-I$FFI_INC"
 ninja -C "$BUILD" -j"${JOBS:-4}"
 ninja -C "$BUILD" install
+ports_relocate_prefix "$STAGING"
+ports_relativize_pc "$STAGING"
 
 echo "pkg-config wayland-client: $(pkg-config --modversion wayland-client)"
 echo "pkg-config wayland-server: $(pkg-config --modversion wayland-server)"

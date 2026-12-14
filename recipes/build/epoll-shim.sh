@@ -3,9 +3,14 @@
 # into staging. Does not install over prefix.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
+# shellcheck disable=SC1091
+. "$ROOT/scripts/lib/build-context.sh"
+PORTS_PREFIX=${PORTS_PREFIX:-$ROOT/prefixes/wayland-1.24.0}
+PORTS_BUILD=${PORTS_BUILD:-$ROOT/build/epoll-shim}
+ports_build_context "$ROOT"
 SRC="$ROOT/cache/src/epoll-shim"
-STAGING="$ROOT/staging"
-BUILD="$ROOT/build/r6-epoll-shim"
+STAGING=$PORTS_PREFIX
+BUILD=$PORTS_BUILD
 EXPECTED=5187f4b51316f61ca78c74db117071607a98069c
 TAG=v0.0.20240608
 VERSION=0.0.20240608
@@ -25,9 +30,8 @@ else
 fi
 echo "epoll-shim tree: $(git -C "$SRC" rev-parse 'HEAD^{tree}')"
 
-export PATH="/tmp/wawona-meson-venv/bin:/tmp/wawona-prefix/bin:${PATH:-}"
-SDK=$(xcrun --show-sdk-path)
-CC=$(xcrun --find clang)
+SDK=$PORTS_SDK
+CC=$PORTS_CC
 echo "sdk: $SDK"
 echo "cc: $CC"
 
@@ -40,13 +44,16 @@ cmake -G Ninja \
   -DCMAKE_OSX_SYSROOT="$SDK" \
   -DCMAKE_C_COMPILER="$CC" \
   -DCMAKE_C_FLAGS="-isysroot $SDK" \
-  -DCMAKE_MACOSX_RPATH=OFF \
-  -DCMAKE_INSTALL_NAME_DIR="$STAGING/lib" \
+  -DCMAKE_MACOSX_RPATH=ON \
+  -DCMAKE_INSTALL_NAME_DIR="@rpath" \
+  -DCMAKE_OSX_DEPLOYMENT_TARGET="$PORTS_MACOSX_DEPLOYMENT_TARGET" \
   -DBUILD_SHARED_LIBS=ON \
   -DBUILD_TESTING=ON
 
-cmake --build "$BUILD" --parallel 2
+cmake --build "$BUILD" --parallel "$PORTS_JOBS"
 cmake --install "$BUILD"
+ports_relocate_prefix "$STAGING"
+ports_relativize_pc "$STAGING"
 
 # Upstream epoll-shim.pc.cmakein ships an empty Version field.
 for pc in "$STAGING/lib/pkgconfig/epoll-shim.pc" \
@@ -153,7 +160,7 @@ EOF
   $(pkg-config --cflags epoll-shim) \
   -o "$BUILD/r6-timer-event-smoke" "$SMOKE" \
   $(pkg-config --libs epoll-shim) \
-  -Wl,-rpath,"$STAGING/lib"
+  -Wl,-rpath,@loader_path -Wl,-rpath,"$STAGING/lib"
 "$BUILD/r6-timer-event-smoke"
 echo "smoke: pass"
 
